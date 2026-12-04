@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>東興國中九年級晚間暨週六自習 - 費用查詢與線上繳費回報系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; background-color: #f3f6fa; }
+  </style>
+</head>
+<body class="text-slate-800">
+  <!-- 頂部導覽列 -->
+  <header class="bg-emerald-900 text-white shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <span id="schoolYearBadge" class="inline-block bg-emerald-700 text-emerald-100 text-xs font-semibold px-2.5 py-1 rounded-full mb-1">載入學期資訊中...</span>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-wide">東興國中自習系統 — 費用查詢與線上繳費回報</h1>
+        <p class="text-emerald-200 text-sm mt-0.5">查詢逐日計費明細 ／ 複製匯款帳號 ／ 線上回報轉帳後五碼</p>
+      </div>
+      <nav class="flex flex-wrap gap-2 text-sm">
+        <a href="../index.html" class="bg-emerald-800 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition">返回首頁</a>
+        <a href="./index.html" class="bg-white text-emerald-900 font-semibold px-3 py-1.5 rounded-lg shadow-sm">費用與繳費</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
+    <!-- 尚未開放時間鎖定橫幅 -->
+    <div id="paymentNotOpenBanner" class="hidden bg-rose-50 border-l-4 border-rose-600 p-4 rounded-r-lg shadow-sm text-sm text-rose-950 space-y-1">
+      <div class="font-bold text-base">🔒 費用查詢與線上繳費系統尚未開放</div>
+      <p id="paymentNotOpenDesc">本學期費用查詢與線上繳費回報將於 <strong>2027-03-01 08:00</strong> 起開放使用。</p>
+    </div>
+
+    <!-- 重要繳費說明 -->
+    <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg shadow-sm text-sm text-amber-950 space-y-1">
+      <div class="font-bold text-base">💡 費用核算與繳費回報說明：</div>
+      <p>1. 系統依據貴子弟報名之平日／週六時段自動核算全學期上課天數，並<strong>自動扣除「暫停自習日（國定假日、連假、段考日）」</strong>。</p>
+      <p>2. 依據自習辦法第13條：<strong>事假、病假均不予退費</strong>；全部退選者自申請次週起生效，生效前仍須計費。</p>
+      <p id="paymentDeadlineHint" class="font-semibold text-rose-700">3. 繳費截止期限載入中...</p>
+    </div>
+
+    <!-- 步驟一：家長身分與 Email 驗證 -->
+    <section id="verifySection" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-slate-800 text-white px-6 py-4">
+        <h2 class="text-lg font-bold">一、家長身分驗證（寄送一次性驗證碼）</h2>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">學生班級 <span class="text-rose-500">*</span></label>
+            <input type="text" id="vClass" placeholder="例如：901"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">學生座號 <span class="text-rose-500">*</span></label>
+            <input type="number" id="vSeat" placeholder="例如：15"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">報名時登記的家長 Email <span class="text-rose-500">*</span></label>
+            <input type="email" id="vEmail" placeholder="parent@example.com"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button type="button" id="btnSendOtp"
+            class="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-lg shadow-sm transition">
+            寄送 6 位數驗證碼至信箱
+          </button>
+          <span id="otpStatusMsg" class="text-sm text-emerald-700 font-medium"></span>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-end gap-4">
+          <div class="w-full sm:w-64">
+            <label class="block text-sm font-semibold text-slate-700 mb-1">輸入信箱收到的 6 位數驗證碼 <span class="text-rose-500">*</span></label>
+            <input type="text" id="vOtp" maxlength="6" placeholder="請輸入 6 位數字"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg tracking-widest font-mono text-lg focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <button type="button" id="btnVerifyOtp"
+            class="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg shadow-sm transition">
+            驗證並查詢應繳費用
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 步驟二：學生應繳費用總覽與逐日明細（驗證通過後顯示） -->
+    <section id="billingSection" class="hidden space-y-6">
+      <!-- 應繳金額總覽卡片 -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">二、本學期自習應繳費用總覽</h2>
+            <p class="text-xs text-slate-500 mt-0.5" id="stIdentitySub">-</p>
+          </div>
+          <span id="paymentStatusBadge" class="text-sm font-bold px-3.5 py-1.5 rounded-full bg-rose-100 text-rose-800">未繳費</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl">
+            <div class="text-xs text-slate-500 font-semibold">平日晚自習計費</div>
+            <div class="text-lg font-bold text-slate-900 mt-1" id="wdBillingText">-</div>
+            <div class="text-xs text-slate-500 mt-1" id="wdRoomText">-</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl">
+            <div class="text-xs text-slate-500 font-semibold">週六自習計費</div>
+            <div class="text-lg font-bold text-slate-900 mt-1" id="satBillingText">-</div>
+            <div class="text-xs text-slate-500 mt-1" id="satRoomText">-</div>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-300 p-4 rounded-xl">
+            <div class="text-xs text-emerald-800 font-bold">本學期應繳總金額</div>
+            <div class="text-2xl font-extrabold text-emerald-900 mt-1" id="totalAmountText">NT$ 0 元</div>
+            <div class="text-xs text-emerald-700 mt-1" id="deadlineSubText">繳費期限：-</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs text-slate-600" id="feeNoteBox">
+          -
+        </div>
+
+        <!-- 已回報紀錄提示框（若已回報或已繳費顯示） -->
+        <div id="reportedInfoBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-950 space-y-1">
+          <div class="font-bold text-blue-900">📋 目前繳費回報／對帳紀錄：</div>
+          <div id="reportedInfoContent">-</div>
+        </div>
+      </div>
+
+      <!-- 步驟三：代收匯款帳號與線上轉帳回報表單 -->
+      <div id="paymentReportCard" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-emerald-800 text-white px-6 py-4 flex items-center justify-between">
+          <h2 class="text-lg font-bold">三、代收匯款帳號與線上繳費回報</h2>
+          <span class="text-xs bg-emerald-950/60 px-2.5 py-1 rounded">完成轉帳後請填寫下方表單</span>
+        </div>
+
+        <div class="p-6 space-y-6">
+          <!-- 匯款帳號資訊區 -->
+          <div class="bg-amber-50/80 border border-amber-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-amber-800 uppercase tracking-wide">代收銀行／郵局匯款帳號資訊</div>
+              <div class="text-base font-bold text-slate-900 mt-1 select-all" id="bankAccountText">載入中...</div>
+            </div>
+            <button type="button" id="btnCopyAccount"
+              class="shrink-0 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+              📋 複製帳號資訊
+            </button>
+          </div>
+
+          <!-- 線上轉帳回報表單 -->
+          <form id="paymentReportForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">繳費方式 <span class="text-rose-500">*</span></label>
+                <select id="payMethod" required
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500">
+                  <option value="ATM 轉帳">ATM 轉帳</option>
+                  <option value="網路銀行／行動銀行轉帳">網路銀行／行動銀行轉帳</option>
+                  <option value="郵局／銀行臨櫃匯款">郵局／銀行臨櫃匯款</option>
+                  <option value="其他繳費方式">其他繳費方式</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">轉帳／匯款日期 <span class="text-rose-500">*</span></label>
+                <input type="date" id="payDate" required
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">實際轉帳金額（元） <span class="text-rose-500">*</span></label>
+                <input type="number" id="payAmount" required min="1"
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg font-bold text-emerald-900 focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">
+                  轉帳帳號後五碼（或臨櫃匯款人／交易序號） <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="payLast5" required maxlength="20" placeholder="例如：12345 或 臨櫃匯款人姓名"
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg font-mono focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">補充備註（選填）</label>
+              <textarea id="payNote" rows="2" placeholder="若有兩位子女合併轉帳或其他對帳說明，請在此註明班級座號..."
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+              <button type="submit" id="btnSubmitPayment"
+                class="w-full sm:w-auto px-8 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-md transition">
+                確認送出繳費回報
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 步驟四：逐日計費明細表與排除日期檢視 -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-800">四、逐日計費上課日期明細表（供家長核對）</h3>
+          <span class="text-xs text-slate-500" id="billedDaysCountBadge">共 0 天</span>
+        </div>
+
+        <div class="max-h-80 overflow-y-auto border border-slate-200 rounded-lg">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+              <tr class="border-b">
+                <th class="py-2.5 px-3">序號</th>
+                <th class="py-2.5 px-3">上課日期</th>
+                <th class="py-2.5 px-3">星期</th>
+                <th class="py-2.5 px-3">自習時段</th>
+                <th class="py-2.5 px-3 text-right">單日費用</th>
+              </tr>
+            </thead>
+            <tbody id="billedDatesTbody" class="divide-y divide-slate-200">
+              <tr><td colspan="5" class="py-4 text-center text-slate-400">尚無計費明細</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="excludedDatesBox" class="hidden bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs text-slate-600 space-y-1">
+          <div class="font-bold text-slate-700">已自動扣除不計費之暫停自習日／退選後日期：</div>
+          <div id="excludedDatesList">-</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bg-white rounded-xl p-5 border border-slate-200 text-center text-sm text-slate-600 shadow-sm">
+      <p class="font-semibold text-slate-800" id="officeContactFooter">家長如有任何疑問，請聯絡東興國中教務處。</p>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 【重要設定】請將下方網址替換為您部署 Google Apps Script 後取得的 Web App URL
+    // =========================================================================
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxCyOqlG4QBB6uPxkMpYp2U-HpJeOaflp8z2cO6XyLo5uy8rkyPLyvEDGiaiXAjl-4fSA/exec';
+
+    let sysConfig = null;
+    let verifiedBillingData = null;
+
+    const DEFAULT_PAYMENT_OPEN_STR = '2027-03-01 08:00';
+
+    function parseTaipeiDateTime(dtStr) {
+      const clean = String(dtStr || DEFAULT_PAYMENT_OPEN_STR).trim();
+      const m = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}))?/);
+      if (!m) return new Date('2027-03-01T08:00:00+08:00');
+      const yyyy = m[1];
+      const mm = m[2].padStart(2, '0');
+      const dd = m[3].padStart(2, '0');
+      const hh = (m[4] || '00').padStart(2, '0');
+      const min = (m[5] || '00').padStart(2, '0');
+      return new Date(`${yyyy}-${mm}-${dd}T${hh}:${min}:00+08:00`);
+    }
+
+    function applyPaymentOpenGate(cfg) {
+      const openStr = (cfg && cfg.PAYMENT_OPEN_TIME) ? String(cfg.PAYMENT_OPEN_TIME).trim() : DEFAULT_PAYMENT_OPEN_STR;
+      const openDate = parseTaipeiDateTime(openStr);
+      const isOpen = new Date() >= openDate;
+      const banner = document.getElementById('paymentNotOpenBanner');
+      const verifySec = document.getElementById('verifySection');
+      const btnSend = document.getElementById('btnSendOtp');
+      const btnVerify = document.getElementById('btnVerifyOtp');
+
+      if (!isOpen) {
+        banner.classList.remove('hidden');
+        document.getElementById('paymentNotOpenDesc').innerHTML =
+          `本學期費用查詢與線上繳費回報系統將於 <strong>${openStr}</strong> 起開放使用。`;
+        verifySec.classList.add('opacity-60', 'pointer-events-none', 'select-none');
+        btnSend.disabled = true;
+        btnVerify.disabled = true;
+        btnSend.textContent = `尚未開放（${openStr.split(' ')[0]} 開放）`;
+      } else {
+        banner.classList.add('hidden');
+        verifySec.classList.remove('opacity-60', 'pointer-events-none', 'select-none');
+        btnSend.disabled = false;
+        btnVerify.disabled = false;
+        btnSend.textContent = '寄送 6 位數驗證碼至信箱';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      applyPaymentOpenGate(null);
+      const today = new Date();
+      document.getElementById('payDate').value =
+        today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+
+      await loadConfig();
+      document.getElementById('btnSendOtp').addEventListener('click', handleSendOtp);
+      document.getElementById('btnVerifyOtp').addEventListener('click', handleVerifyOtpAndGetBilling);
+      document.getElementById('btnCopyAccount').addEventListener('click', copyBankAccount);
+      document.getElementById('paymentReportForm').addEventListener('submit', handleSubmitPaymentReport);
+    });
+
+    async function callGasApi(payload) {
+      if (GAS_API_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+        throw new Error('尚未設定 GAS_API_URL，請先部署 Apps Script 並填入網址。');
+      }
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function loadConfig() {
+      try {
+        const data = await callGasApi({ action: 'getConfig' });
+        if (!data.success) throw new Error(data.message);
+        sysConfig = data.config;
+
+        document.getElementById('schoolYearBadge').textContent = sysConfig.SCHOOL_YEAR || '東興國中自習系統';
+        document.getElementById('paymentDeadlineHint').textContent =
+          `3. 本學期自習費繳費截止期限：${sysConfig.PAYMENT_DEADLINE || '依教務處通知'}（完成轉帳後請於本頁填寫帳號後五碼回報）。`;
+        document.getElementById('officeContactFooter').textContent =
+          sysConfig.OFFICE_CONTACT || '家長如有任何疑問，請聯絡東興國中教務處。';
+
+        applyPaymentOpenGate(sysConfig);
+      } catch (err) {
+        alert('讀取系統設定失敗：' + err.message);
+      }
+    }
+
+    async function handleSendOtp() {
+      const btn = document.getElementById('btnSendOtp');
+      const msgEl = document.getElementById('otpStatusMsg');
+      const studentClass = document.getElementById('vClass').value.trim();
+      const seatNo = document.getElementById('vSeat').value.trim();
+      const email = document.getElementById('vEmail').value.trim();
+
+      if (!studentClass || !seatNo || !email) {
+        alert('請先填寫班級、座號及報名時登記的家長 Email 信箱。');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '驗證碼寄送中...';
+      msgEl.textContent = '';
+
+      try {
+        const res = await callGasApi({
+          action: 'sendOtp',
+          studentClass,
+          seatNo,
+          email
+        });
+        if (res.success) {
+          msgEl.className = 'text-sm text-emerald-700 font-semibold';
+          msgEl.textContent = res.message;
+        } else {
+          msgEl.className = 'text-sm text-rose-600 font-semibold';
+          msgEl.textContent = res.message;
+        }
+      } catch (err) {
+        alert('寄送失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '寄送 6 位數驗證碼至信箱';
+      }
+    }
+
+    async function handleVerifyOtpAndGetBilling() {
+      const btn = document.getElementById('btnVerifyOtp');
+      const studentClass = document.getElementById('vClass').value.trim();
+      const seatNo = document.getElementById('vSeat').value.trim();
+      const email = document.getElementById('vEmail').value.trim();
+      const otp = document.getElementById('vOtp').value.trim();
+
+      if (!otp) {
+        alert('請輸入信箱收到的 6 位數驗證碼。');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '查詢計費明細中...';
+
+      try {
+        const res = await callGasApi({
+          action: 'verifyOtpAndGetBilling',
+          studentClass,
+          seatNo,
+          email,
+          otp
+        });
+        if (!res.success) {
+          alert(res.message);
+          return;
+        }
+        verifiedBillingData = res;
+        renderBillingDashboard(res);
+      } catch (err) {
+        alert('查詢失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '驗證並查詢應繳費用';
+      }
+    }
+
+    function renderBillingDashboard(res) {
+      const st = res.student;
+      const bill = res.billing;
+      const pCfg = res.paymentConfig || {};
+
+      document.getElementById('billingSection').classList.remove('hidden');
+      document.getElementById('stIdentitySub').textContent =
+        `${st.studentClass} 班 ${st.seatNo} 號 ${st.studentName}（資格狀態：${st.status}）`;
+
+      const badge = document.getElementById('paymentStatusBadge');
+      badge.textContent = bill.paymentStatus;
+      if (bill.paymentStatus === '已繳費') {
+        badge.className = 'text-sm font-bold px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800';
+      } else if (bill.paymentStatus === '已回報待對帳') {
+        badge.className = 'text-sm font-bold px-3.5 py-1.5 rounded-full bg-blue-100 text-blue-800';
+      } else if (bill.paymentStatus === '免繳(退選)') {
+        badge.className = 'text-sm font-bold px-3.5 py-1.5 rounded-full bg-slate-200 text-slate-700';
+      } else {
+        badge.className = 'text-sm font-bold px-3.5 py-1.5 rounded-full bg-rose-100 text-rose-800';
+      }
+
+      document.getElementById('wdBillingText').textContent =
+        `${bill.weekdayCount} 天 × ${bill.weekdayRate} 元 = ${bill.weekdayCount * bill.weekdayRate} 元`;
+      document.getElementById('wdRoomText').textContent = `平日教室：${st.weekdayRoom}`;
+
+      document.getElementById('satBillingText').textContent =
+        `${bill.satCount} 天 × ${bill.satRate} 元 = ${bill.satCount * bill.satRate} 元`;
+      document.getElementById('satRoomText').textContent = `週六教室：${st.satRoom}`;
+
+      document.getElementById('totalAmountText').textContent = `NT$ ${bill.totalAmount.toLocaleString()} 元`;
+      document.getElementById('deadlineSubText').textContent = `繳費截止期限：${pCfg.paymentDeadline || '-'}`;
+      document.getElementById('feeNoteBox').textContent = pCfg.feeNoteText || '';
+      document.getElementById('bankAccountText').textContent = pCfg.bankAccountInfo || '請洽教務處確認匯款帳號';
+
+      // 已回報或已繳費資訊顯示
+      const repBox = document.getElementById('reportedInfoBox');
+      if (bill.paymentStatus === '已回報待對帳' || bill.paymentStatus === '已繳費') {
+        repBox.classList.remove('hidden');
+        document.getElementById('reportedInfoContent').innerHTML =
+          `繳費方式：<strong>${bill.paymentMethod || '-'}</strong> ｜ 帳號後五碼/序號：<strong>${bill.transferLast5 || '-'}</strong> ｜ 回報時間：${bill.reportTime || '-'}<br>` +
+          `<span class="text-xs text-blue-800">${bill.reconcileNote || ''}</span>`;
+      } else {
+        repBox.classList.add('hidden');
+      }
+
+      // 控制回報表單顯示或鎖定
+      const reportCard = document.getElementById('paymentReportCard');
+      const submitBtn = document.getElementById('btnSubmitPayment');
+      if (bill.totalAmount <= 0) {
+        reportCard.classList.add('hidden');
+      } else {
+        reportCard.classList.remove('hidden');
+        document.getElementById('payAmount').value = bill.totalAmount;
+        if (bill.paymentStatus === '已繳費') {
+          submitBtn.disabled = true;
+          submitBtn.className = 'w-full sm:w-auto px-8 py-3 bg-slate-400 text-white font-bold rounded-xl cursor-not-allowed';
+          submitBtn.textContent = '已完成對帳（已繳費）';
+        } else {
+          submitBtn.disabled = false;
+          submitBtn.className = 'w-full sm:w-auto px-8 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-md transition';
+          submitBtn.textContent = bill.paymentStatus === '已回報待對帳' ? '更新重新送出繳費回報' : '確認送出繳費回報';
+        }
+      }
+
+      // 渲染逐日計費明細表
+      const allDates = [...(bill.weekdayDates || []), ...(bill.satDates || [])].sort((a, b) => a.date.localeCompare(b.date));
+      document.getElementById('billedDaysCountBadge').textContent = `共 ${allDates.length} 天（平日 ${bill.weekdayCount} 天 ＋ 週六 ${bill.satCount} 天）`;
+      const tbody = document.getElementById('billedDatesTbody');
+      if (allDates.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">無應計費之自習日期</td></tr>';
+      } else {
+        tbody.innerHTML = allDates.map((d, idx) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 text-slate-500">${idx + 1}</td>
+            <td class="py-2 px-3 font-medium">${d.date}</td>
+            <td class="py-2 px-3">${d.dayOfWeek}</td>
+            <td class="py-2 px-3">${d.session}</td>
+            <td class="py-2 px-3 text-right font-semibold text-emerald-800">${d.fee} 元</td>
+          </tr>
+        `).join('');
+      }
+
+      // 渲染已排除暫停日明細
+      const excBox = document.getElementById('excludedDatesBox');
+      const excList = bill.excludedDates || [];
+      if (excList.length > 0) {
+        excBox.classList.remove('hidden');
+        document.getElementById('excludedDatesList').textContent =
+          excList.map(e => `${e.date}(${e.dayOfWeek}：${e.reason})`).join('、');
+      } else {
+        excBox.classList.add('hidden');
+      }
+
+      document.getElementById('billingSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function copyBankAccount() {
+      const txt = document.getElementById('bankAccountText').textContent.trim();
+      navigator.clipboard.writeText(txt).then(() => {
+        alert('已複製代收匯款帳號資訊：\n' + txt);
+      }).catch(() => {
+        alert('請手動選取複製帳號資訊：\n' + txt);
+      });
+    }
+
+    async function handleSubmitPaymentReport(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitPayment');
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '繳費回報送出中...';
+
+      try {
+        const res = await callGasApi({
+          action: 'submitPaymentReport',
+          studentClass: document.getElementById('vClass').value.trim(),
+          seatNo: document.getElementById('vSeat').value.trim(),
+          email: document.getElementById('vEmail').value.trim(),
+          otp: document.getElementById('vOtp').value.trim(),
+          paymentMethod: document.getElementById('payMethod').value,
+          transferDate: document.getElementById('payDate').value,
+          paidAmount: document.getElementById('payAmount').value,
+          transferLast5: document.getElementById('payLast5').value.trim(),
+          payerNote: document.getElementById('payNote').value.trim()
+        });
+        alert(res.message);
+        if (res.success) {
+          await handleVerifyOtpAndGetBilling();
+        }
+      } catch (err) {
+        alert('送出失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+  </script>
+</body>
+</html>

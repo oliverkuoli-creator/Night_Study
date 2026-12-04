@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>東興國中九年級晚間暨週六自習整合系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; background-color: #f3f6fa; }
+    .rules-box { white-space: pre-wrap; line-height: 1.75; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+  <!-- 頂部標題列 -->
+  <header class="bg-indigo-900 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <span id="schoolYearBadge" class="inline-block bg-indigo-700 text-indigo-100 text-xs font-semibold px-2.5 py-1 rounded-full mb-1">載入學期資訊中...</span>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-wide">東興國中九年級晚間暨週六自習系統</h1>
+        <p class="text-indigo-200 text-sm mt-0.5">自習報名 ／ 加退選異動 ／ 家長線上請假 ／ 費用查詢與繳費</p>
+      </div>
+      <!-- 返回首頁選單按鈕（進入報名或加退選畫面後顯示） -->
+      <div id="backHomeBox" class="hidden">
+        <button type="button" onclick="showPortalHome()"
+          class="bg-white/15 hover:bg-white/25 text-white border border-white/30 font-semibold text-sm px-4 py-2 rounded-lg transition">
+          ← 返回首頁選單
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-4 py-8 flex-1 space-y-6">
+    <!-- =================================================================== -->
+    <!-- 畫面 A：家長端首頁入口（僅顯示三大功能按鈕，完全不顯示教師端） -->
+    <!-- =================================================================== -->
+    <section id="portalHomeSection" class="space-y-8 py-2">
+      <!-- 首頁即時階段提示列 -->
+      <div id="portalPhaseBanner" class="bg-blue-50 border-l-4 border-blue-600 p-4 rounded-r-xl shadow-sm flex items-start gap-3">
+        <div class="text-blue-600 font-bold text-lg leading-none mt-0.5">ℹ</div>
+        <div>
+          <div class="font-bold text-blue-900 text-sm sm:text-base" id="portalPhaseTitle">正在讀取系統報名時程設定...</div>
+          <div class="text-xs sm:text-sm text-blue-800 mt-1" id="portalPhaseSub">系統將自動依據目前時間開放「自習報名」或「加退選」功能。</div>
+        </div>
+      </div>
+
+      <!-- 第一組：家長／學生端專區（四個大按鈕卡片） -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between border-b-2 border-indigo-200 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-900 text-white text-base">👨‍👩‍👧</span>
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900">家長與學生專區</h2>
+              <p class="text-xs text-slate-500">請依目前開放階段點選對應功能</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">家長端</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- 卡片 1：自習報名（僅初始報名階段可點按） -->
+          <button type="button" id="btnCardInitialReg" disabled onclick="openRegistrationView('INITIAL')"
+            class="group text-left bg-slate-100 border-2 border-slate-200 rounded-2xl p-6 shadow-sm transition flex flex-col justify-between opacity-65 cursor-not-allowed">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div id="iconInitialReg" class="w-12 h-12 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center text-2xl font-bold transition">
+                  📝
+                </div>
+                <span id="badgeInitialReg" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600">載入中...</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">1. 自習報名</h3>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                查看留校自習辦法與自律公約，辦理本學期初次報名（截止前可重複送出覆蓋修改）。
+              </p>
+            </div>
+            <div id="ctaInitialReg" class="mt-5 text-sm font-bold text-slate-500 transition">
+              讀取開放狀態中...
+            </div>
+          </button>
+
+          <!-- 卡片 2：加退選（初始報名階段不可點按，初始報名截止後開放） -->
+          <button type="button" id="btnCardModifyReg" disabled onclick="openRegistrationView('MODIFY')"
+            class="group text-left bg-slate-100 border-2 border-slate-200 rounded-2xl p-6 shadow-sm transition flex flex-col justify-between opacity-65 cursor-not-allowed">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div id="iconModifyReg" class="w-12 h-12 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center text-2xl font-bold transition">
+                  🔄
+                </div>
+                <span id="badgeModifyReg" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600">載入中...</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">2. 加退選</h3>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                初次報名截止後開放，辦理平日／週六自習天數異動、加報名或申請全部退選。
+              </p>
+            </div>
+            <div id="ctaModifyReg" class="mt-5 text-sm font-bold text-slate-500 transition">
+              讀取開放狀態中...
+            </div>
+          </button>
+
+          <!-- 卡片 3：家長線上請假（2027-02-19 起開放，2027-02-22 開始自習） -->
+          <button type="button" id="btnCardLeaveReg" disabled onclick="openLeavePage()"
+            class="text-left bg-slate-100 border-2 border-slate-200 rounded-2xl p-6 shadow-none transition flex flex-col justify-between opacity-60 cursor-not-allowed select-none">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div id="iconLeaveReg" class="w-12 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center text-2xl font-bold transition">
+                  📅
+                </div>
+                <span id="badgeLeaveReg" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-500">尚未開放</span>
+              </div>
+              <h3 id="titleLeaveReg" class="text-lg font-bold text-slate-900">3. 家長線上請假</h3>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                僅限家長使用（需透過登記信箱接收驗證碼）。2027-02-22 開始自習，2027-02-19 起開放辦理請假。
+              </p>
+            </div>
+            <div id="ctaLeaveReg" class="mt-5 text-xs font-semibold text-slate-500 transition">
+              🔒 2027-02-19 起開放線上請假
+            </div>
+          </button>
+          <!-- 卡片 4：費用查詢與線上繳費（依 PAYMENT_OPEN_TIME 自動開放） -->
+          <button type="button" id="btnCardPaymentReg" disabled onclick="openPaymentPage()"
+            class="text-left bg-slate-100 border-2 border-slate-200 rounded-2xl p-6 shadow-none transition flex flex-col justify-between opacity-60 cursor-not-allowed select-none">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div id="iconPaymentReg" class="w-12 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center text-2xl font-bold transition">
+                  💳
+                </div>
+                <span id="badgePaymentReg" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-500">尚未開放</span>
+              </div>
+              <h3 id="titlePaymentReg" class="text-lg font-bold text-slate-900">4. 費用查詢與線上繳費</h3>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                透過登記信箱接收驗證碼登入，查詢本學期逐日計費明細、複製匯款帳號並線上回報轉帳後五碼。
+              </p>
+            </div>
+            <div id="ctaPaymentReg" class="mt-5 text-xs font-semibold text-slate-500 transition">
+              🔒 2027-03-01 起開放查帳與繳費回報
+            </div>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 畫面 B：自習報名 / 加退選內容（預設隱藏，點擊對應卡片後顯示） -->
+    <!-- =================================================================== -->
+    <div id="registrationView" class="hidden space-y-6">
+      <!-- 系統狀態橫幅 -->
+      <div id="statusBanner" class="bg-blue-50 border-l-4 border-blue-600 p-4 rounded-r-lg shadow-sm flex items-start gap-3">
+        <div class="text-blue-600 font-bold text-lg">ℹ</div>
+        <div>
+          <div class="font-bold text-blue-900" id="phaseTitle">正在讀取系統報名時程設定...</div>
+          <div class="text-sm text-blue-800 mt-1" id="phaseSub">請稍候，系統正與 Google 試算表同步最新規定。</div>
+        </div>
+      </div>
+
+      <!-- 步驟一：自習辦法與自律公約 -->
+      <section id="rulesSection" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-800 text-white px-6 py-4 flex items-center justify-between">
+          <h2 class="text-lg font-bold">一、留校自習辦法與自律公約</h2>
+          <span class="text-xs bg-slate-700 px-2.5 py-1 rounded">同步自試算表設定</span>
+        </div>
+        <div class="p-6 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm bg-slate-50 p-4 rounded-lg border border-slate-200">
+            <div><span class="font-bold text-slate-700">平日夜讀起訖：</span><span id="infoWeekday">-</span></div>
+            <div><span class="font-bold text-slate-700">週六自習起訖：</span><span id="infoSaturday">-</span></div>
+            <div><span class="font-bold text-slate-700">初次報名截止：</span><span id="infoRegDeadline" class="text-rose-600 font-semibold">-</span></div>
+            <div><span class="font-bold text-slate-700">異動最終截止：</span><span id="infoModDeadline" class="text-rose-600 font-semibold">-</span></div>
+            <div class="md:col-span-2"><span class="font-bold text-slate-700">座位公告資訊：</span><span id="infoSeat">-</span></div>
+            <div class="md:col-span-2"><span class="font-bold text-slate-700">收費標準說明：</span><span id="infoFee">-</span></div>
+          </div>
+
+          <div id="rulesContent" class="rules-box bg-amber-50/60 border border-amber-200 rounded-lg p-5 text-sm text-slate-800 max-h-96 overflow-y-auto">
+            載入辦法與公約內容中...
+          </div>
+
+          <div class="pt-2 border-t border-slate-200">
+            <label class="flex items-start gap-3 cursor-pointer select-none p-3 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 transition">
+              <input type="checkbox" id="agreeCheckbox" class="mt-1 w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500" />
+              <span class="text-sm sm:text-base font-medium text-slate-900">
+                學生與家長已詳細閱讀並完全同意上述《留校自習辦法與自律公約》（含違規記點滿三次退班、請假不予退費及異動截止期限等規定）。
+              </span>
+            </label>
+
+            <div class="mt-4 flex flex-wrap gap-3">
+              <button type="button" id="btnStartReg" disabled
+                class="px-6 py-3 rounded-lg font-bold text-white bg-slate-400 cursor-not-allowed transition shadow-sm">
+                請先勾選同意公約後繼續填寫
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 步驟二：報名 / 加退選表單（同意公約後展開） -->
+      <section id="formSection" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div id="formHeaderBar" class="bg-indigo-800 text-white px-6 py-4 flex items-center justify-between">
+          <h2 class="text-lg font-bold" id="formHeaderTitle">二、填寫學生與家長報名資料</h2>
+          <span id="modeBadge" class="text-xs bg-emerald-500 text-white font-bold px-2.5 py-1 rounded">報名模式</span>
+        </div>
+
+        <form id="regForm" class="p-6 space-y-6">
+          <!-- 加退選模式專屬：選擇「原已報名修改/退選」或「初次未報名新報名」 -->
+          <div id="modifySubModeSelector" class="hidden bg-slate-50 border-2 border-amber-300 rounded-xl p-4 space-y-3">
+            <div class="text-sm font-bold text-slate-900">請選擇本次加退選辦理身分：</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" id="btnSubModeExisting" onclick="switchModifySubMode('EXISTING')"
+                class="text-left p-3.5 rounded-xl border-2 border-amber-500 bg-amber-50 shadow-sm transition">
+                <div class="font-bold text-amber-950 text-sm">🔄 選項一：原已報名學生（加選／減選／全部退選）</div>
+                <div class="text-xs text-amber-800 mt-1">初次報名期間已報名過，需透過登記信箱收取驗證碼並帶入原時段修改。</div>
+              </button>
+              <button type="button" id="btnSubModeNew" onclick="switchModifySubMode('NEW')"
+                class="text-left p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 transition">
+                <div class="font-bold text-emerald-950 text-sm">✨ 選項二：初次未報名學生（加退選階段新報名）</div>
+                <div class="text-xs text-slate-600 mt-1">初次報名期間未曾報名，直接填寫學生資料與參加星期即可完成新報名。</div>
+              </button>
+            </div>
+            <div id="newRegInModifyNotice" class="hidden bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-medium px-4 py-2.5 rounded-lg">
+              ✔ 已切換為「加退選階段首次新報名」模式：請直接填寫下方學生基本資料、參加時段與家長聯絡資訊後送出（系統將自動寄發報名確認信副本，並自次週起生效）。
+            </div>
+          </div>
+
+          <!-- 加退選模式專屬：家長信箱 OTP 驗證並帶入既有報名資料 -->
+          <div id="modifyVerifyBox" class="hidden bg-amber-50 border-2 border-amber-300 rounded-xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2">
+              <div>
+                <h3 class="text-base font-bold text-amber-950">🔐 步驟 A：家長身分驗證（自動帶入原報名時段）</h3>
+                <p class="text-xs text-amber-800 mt-0.5">為防止他人冒名異動，請先輸入班級、座號及原報名登記之家長 Email 收取 6 位數驗證碼。</p>
+              </div>
+              <span id="modVerifiedBadge" class="hidden text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">✔ 已驗證並帶入資料</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">學生班級 <span class="text-rose-500">*</span></label>
+                <input type="text" id="modVClass" placeholder="例如：901"
+                  class="w-full px-3 py-2 border border-amber-300 rounded-lg bg-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">學生座號 <span class="text-rose-500">*</span></label>
+                <input type="number" id="modVSeat" placeholder="例如：15"
+                  class="w-full px-3 py-2 border border-amber-300 rounded-lg bg-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">原登記家長 Email <span class="text-rose-500">*</span></label>
+                <input type="email" id="modVEmail" placeholder="parent@example.com"
+                  class="w-full px-3 py-2 border border-amber-300 rounded-lg bg-white text-sm" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" id="btnSendModOtp" onclick="handleSendModOtp()"
+                class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                寄送 6 位數驗證碼至信箱
+              </button>
+              <span id="modOtpStatusMsg" class="text-xs font-semibold text-amber-900"></span>
+            </div>
+
+            <div class="pt-3 border-t border-amber-200 flex flex-col sm:flex-row sm:items-end gap-3">
+              <div class="w-full sm:w-56">
+                <label class="block text-xs font-bold text-slate-700 mb-1">輸入 6 位數驗證碼 <span class="text-rose-500">*</span></label>
+                <input type="text" id="modVOtp" maxlength="6" placeholder="請輸入 6 位數字"
+                  class="w-full px-3 py-2 border border-amber-300 rounded-lg bg-white font-mono tracking-widest text-base" />
+              </div>
+              <button type="button" id="btnVerifyModOtp" onclick="handleVerifyModOtp()"
+                class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                驗證並帶入原報名資料
+              </button>
+            </div>
+          </div>
+
+          <div id="regFormFieldsWrapper" class="space-y-6">
+          <!-- 異動模式專屬：全部退選選項 -->
+          <div id="withdrawBox" class="hidden bg-rose-50 border border-rose-200 rounded-lg p-4">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="isWithdrawAll" class="mt-1 w-5 h-5 text-rose-600 rounded" />
+              <div>
+                <div class="font-bold text-rose-900">申請「全部退選」（退出本學期所有自習時段）</div>
+                <div class="text-xs text-rose-700 mt-0.5">注意：依據辦法第10條及第13條，全部退選者退出後不得再加入夜讀；申請後次週起生效，生效前仍須計費且不予退費。</div>
+              </div>
+            </label>
+          </div>
+
+          <!-- 學生基本資料 -->
+          <div>
+            <h3 class="text-base font-bold text-slate-800 border-b pb-2 mb-4">1. 學生基本資料</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">班級 <span class="text-rose-500">*</span></label>
+                <input type="text" id="studentClass" required placeholder="例如：901"
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">座號 <span class="text-rose-500">*</span></label>
+                <input type="number" id="seatNo" required min="1" max="50" placeholder="例如：15"
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">學生姓名 <span class="text-rose-500">*</span></label>
+                <input type="text" id="studentName" required placeholder="請輸入真實姓名"
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 勾選自習天數 -->
+          <div id="daysSelectionBox">
+            <div class="flex flex-wrap items-center justify-between border-b pb-2 mb-4 gap-2">
+              <h3 class="text-base font-bold text-slate-800">2. 勾選參加自習天數（週一～週六）<span class="text-rose-500">*</span></h3>
+              <div class="space-x-2 text-xs">
+                <button type="button" onclick="selectAllDays(true)" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded hover:bg-indigo-100 font-medium">全選 (週一~週六)</button>
+                <button type="button" onclick="selectWeekdaysOnly()" class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded hover:bg-slate-200 font-medium">僅選平日 (週一~週五)</button>
+                <button type="button" onclick="selectAllDays(false)" class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded hover:bg-slate-200">清除</button>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">※ 不限參加天數，參加天數多者優先錄取。平日時間 17:40-20:30；週六時間 08:00-12:00。</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+              <label class="day-card flex items-center justify-center gap-2 p-3 border-2 border-slate-200 rounded-xl cursor-pointer hover:border-indigo-400 transition">
+                <input type="checkbox" name="studyDay" value="mon" class="w-4 h-4 text-indigo-600 rounded" />
+                <span class="font-bold">週一</span>
+              </label>
+              <label class="day-card flex items-center justify-center gap-2 p-3 border-2 border-slate-200 rounded-xl cursor-pointer hover:border-indigo-400 transition">
+                <input type="checkbox" name="studyDay" value="tue" class="w-4 h-4 text-indigo-600 rounded" />
+                <span class="font-bold">週二</span>
+              </label>
+              <label class="day-card flex items-center justify-center gap-2 p-3 border-2 border-slate-200 rounded-xl cursor-pointer hover:border-indigo-400 transition">
+                <input type="checkbox" name="studyDay" value="wed" class="w-4 h-4 text-indigo-600 rounded" />
+                <span class="font-bold">週三</span>
+              </label>
+              <label class="day-card flex items-center justify-center gap-2 p-3 border-2 border-slate-200 rounded-xl cursor-pointer hover:border-indigo-400 transition">
+                <input type="checkbox" name="studyDay" value="thu" class="w-4 h-4 text-indigo-600 rounded" />
+                <span class="font-bold">週四</span>
+              </label>
+              <label class="day-card flex items-center justify-center gap-2 p-3 border-2 border-slate-200 rounded-xl cursor-pointer hover:border-indigo-400 transition">
+                <input type="checkbox" name="studyDay" value="fri" class="w-4 h-4 text-indigo-600 rounded" />
+                <span class="font-bold">週五</span>
+              </label>
+              <label class="day-card flex items-center justify-center gap-2 p-3 border-2 border-amber-200 bg-amber-50/40 rounded-xl cursor-pointer hover:border-amber-400 transition">
+                <input type="checkbox" name="studyDay" value="sat" class="w-4 h-4 text-amber-600 rounded" />
+                <span class="font-bold text-amber-900">週六</span>
+              </label>
+            </div>
+            <div class="mt-2 text-right text-sm font-semibold text-indigo-700" id="selectedCountText">目前已勾選：0 天</div>
+          </div>
+
+          <!-- 家長聯絡資料 -->
+          <div>
+            <h3 class="text-base font-bold text-slate-800 border-b pb-2 mb-4">3. 家長聯絡與通知信箱資料</h3>
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">
+                  家長姓名 <span class="text-rose-500">*</span>
+                  <span class="text-xs font-normal text-slate-500 ml-1">（填寫兩人時請以 / 分隔，例如：王大明/林小美）</span>
+                </label>
+                <input type="text" id="parentName" required placeholder="例如：王大明 或 王大明/林小美"
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">
+                  連絡電話 <span class="text-rose-500">*</span>
+                  <span class="text-xs font-normal text-slate-500 ml-1">（填寫兩人時請以 / 分隔，例如：0912345678/0987654321）</span>
+                </label>
+                <input type="text" id="parentPhone" required placeholder="例如：0912345678 或 0912345678/0987654321"
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">
+                  Email 信箱 <span class="text-rose-500">*</span>
+                  <span class="text-xs font-normal text-rose-600 ml-1">（作為接收報名副本、請假驗證碼及違規通知使用；填寫兩人時請以 / 分隔）</span>
+                </label>
+                <input type="text" id="parentEmail" required placeholder="例如：parent1@gmail.com 或 parent1@gmail.com/parent2@gmail.com"
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">備註（選填）</label>
+                <textarea id="note" rows="2" placeholder="若有特殊需求或異動說明請填寫於此..."
+                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 送出提醒 -->
+          <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-xs text-slate-600 space-y-1">
+            <div>1. 請於資料送出前謹慎檢查，確認班級、座號及 Email 信箱無誤再行送出。</div>
+            <div>2. 資料送出後，請至登記的 Email 信箱檢查，收到系統自動寄發之確認信副本即代表報名成功。</div>
+            <div>3. 截止日前可重複送出修改，系統將自動以「最後上傳資料」覆蓋更新，並自動更新依班級座號排序總表。</div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button type="submit" id="submitBtn"
+              class="w-full sm:w-auto px-8 py-3.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl shadow-md transition text-base">
+              確認送出報名資料
+            </button>
+          </div>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- 教務處聯絡資訊頁尾 -->
+  <footer class="max-w-5xl w-full mx-auto px-4 pb-6">
+    <div class="bg-white rounded-xl p-5 border border-slate-200 text-center text-sm text-slate-600 shadow-sm">
+      <p class="font-semibold text-slate-800" id="officeContactFooter">家長如有任何疑問，請聯絡東興國中教務處。</p>
+      <p class="text-xs text-slate-400 mt-1">東興國中家長會 / 教務處 晚間暨週六自習整合系統</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 【重要設定】請將下方網址替換為您部署 Google Apps Script 後取得的 Web App URL
+    // =========================================================================
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxCyOqlG4QBB6uPxkMpYp2U-HpJeOaflp8z2cO6XyLo5uy8rkyPLyvEDGiaiXAjl-4fSA/exec';
+
+    let systemState = null;
+
+    const DEFAULT_LEAVE_OPEN_STR = '2027-02-19 00:00';
+    let leaveOpenTimeStr = DEFAULT_LEAVE_OPEN_STR;
+
+    function parseTaipeiDateTime(dtStr) {
+      const clean = String(dtStr || DEFAULT_LEAVE_OPEN_STR).trim();
+      const m = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}))?/);
+      if (!m) return new Date('2027-02-19T00:00:00+08:00');
+      const yyyy = m[1];
+      const mm = m[2].padStart(2, '0');
+      const dd = m[3].padStart(2, '0');
+      const hh = (m[4] || '00').padStart(2, '0');
+      const min = (m[5] || '00').padStart(2, '0');
+      return new Date(`${yyyy}-${mm}-${dd}T${hh}:${min}:00+08:00`);
+    }
+
+    function isLeaveSystemOpen(cfg) {
+      leaveOpenTimeStr = (cfg && cfg.LEAVE_OPEN_TIME) ? String(cfg.LEAVE_OPEN_TIME).trim() : DEFAULT_LEAVE_OPEN_STR;
+      const openDate = parseTaipeiDateTime(leaveOpenTimeStr);
+      return new Date() >= openDate;
+    }
+
+    function openLeavePage() {
+      const cfg = systemState ? systemState.config : null;
+      if (!isLeaveSystemOpen(cfg)) return;
+      window.location.href = './leave/index.html';
+    }
+
+    function updateLeaveCardState(cfg) {
+      const btnLeave = document.getElementById('btnCardLeaveReg');
+      const iconLeave = document.getElementById('iconLeaveReg');
+      const badgeLeave = document.getElementById('badgeLeaveReg');
+      const titleLeave = document.getElementById('titleLeaveReg');
+      const ctaLeave = document.getElementById('ctaLeaveReg');
+      if (!btnLeave) return;
+
+      const open = isLeaveSystemOpen(cfg);
+      const openDateOnly = leaveOpenTimeStr.split(' ')[0] || '2027-02-19';
+
+      if (open) {
+        btnLeave.disabled = false;
+        btnLeave.className = 'group text-left bg-white hover:bg-teal-50 border-2 border-slate-200 hover:border-teal-600 rounded-2xl p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer';
+        iconLeave.className = 'w-12 h-12 rounded-xl bg-teal-100 text-teal-700 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center text-2xl font-bold transition';
+        badgeLeave.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800';
+        badgeLeave.textContent = '開放中';
+        titleLeave.className = 'text-lg font-bold text-slate-900 group-hover:text-teal-900';
+        ctaLeave.className = 'mt-5 text-sm font-bold text-teal-700 group-hover:translate-x-1 transition';
+        ctaLeave.textContent = '進入請假頁面 →';
+      } else {
+        btnLeave.disabled = true;
+        btnLeave.className = 'text-left bg-slate-100 border-2 border-slate-200 rounded-2xl p-6 shadow-none transition flex flex-col justify-between opacity-60 cursor-not-allowed select-none';
+        iconLeave.className = 'w-12 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center text-2xl font-bold transition';
+        badgeLeave.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-500';
+        badgeLeave.textContent = '尚未開放';
+        titleLeave.className = 'text-lg font-bold text-slate-900';
+        ctaLeave.className = 'mt-5 text-xs font-semibold text-slate-500 transition';
+        ctaLeave.textContent = `🔒 ${openDateOnly} 起開放線上請假`;
+      }
+    }
+
+    const DEFAULT_PAYMENT_OPEN_STR = '2027-03-01 08:00';
+    let paymentOpenTimeStr = DEFAULT_PAYMENT_OPEN_STR;
+
+    function isPaymentSystemOpen(cfg) {
+      paymentOpenTimeStr = (cfg && cfg.PAYMENT_OPEN_TIME) ? String(cfg.PAYMENT_OPEN_TIME).trim() : DEFAULT_PAYMENT_OPEN_STR;
+      const openDate = parseTaipeiDateTime(paymentOpenTimeStr);
+      return new Date() >= openDate;
+    }
+
+    function openPaymentPage() {
+      const cfg = systemState ? systemState.config : null;
+      if (!isPaymentSystemOpen(cfg)) return;
+      window.location.href = './payment/index.html';
+    }
+
+    function updatePaymentCardState(cfg) {
+      const btnPay = document.getElementById('btnCardPaymentReg');
+      const iconPay = document.getElementById('iconPaymentReg');
+      const badgePay = document.getElementById('badgePaymentReg');
+      const titlePay = document.getElementById('titlePaymentReg');
+      const ctaPay = document.getElementById('ctaPaymentReg');
+      if (!btnPay) return;
+
+      const open = isPaymentSystemOpen(cfg);
+      const openDateOnly = paymentOpenTimeStr.split(' ')[0] || '2027-03-01';
+
+      if (open) {
+        btnPay.disabled = false;
+        btnPay.className = 'group text-left bg-white hover:bg-emerald-50 border-2 border-slate-200 hover:border-emerald-600 rounded-2xl p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer';
+        iconPay.className = 'w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center text-2xl font-bold transition';
+        badgePay.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        badgePay.textContent = '開放中';
+        titlePay.className = 'text-lg font-bold text-slate-900 group-hover:text-emerald-900';
+        ctaPay.className = 'mt-5 text-sm font-bold text-emerald-700 group-hover:translate-x-1 transition';
+        ctaPay.textContent = '進入查帳與繳費回報 →';
+      } else {
+        btnPay.disabled = true;
+        btnPay.className = 'text-left bg-slate-100 border-2 border-slate-200 rounded-2xl p-6 shadow-none transition flex flex-col justify-between opacity-60 cursor-not-allowed select-none';
+        iconPay.className = 'w-12 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center text-2xl font-bold transition';
+        badgePay.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-500';
+        badgePay.textContent = '尚未開放';
+        titlePay.className = 'text-lg font-bold text-slate-900';
+        ctaPay.className = 'mt-5 text-xs font-semibold text-slate-500 transition';
+        ctaPay.textContent = `🔒 ${openDateOnly} 起開放查帳與繳費回報`;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      updateLeaveCardState(null);
+      updatePaymentCardState(null);
+      initCheckboxEvents();
+      await loadSystemConfig();
+    });
+
+    function openRegistrationView(requestedMode) {
+      if (!systemState) return;
+      // 嚴格防呆：初始報名階段僅能點「自習報名」，截止後異動階段僅能點「加退選」
+      if (requestedMode === 'INITIAL' && systemState.regPhase !== 'INITIAL') return;
+      if (requestedMode === 'MODIFY' && systemState.regPhase !== 'MODIFY') return;
+
+      document.getElementById('portalHomeSection').classList.add('hidden');
+      document.getElementById('registrationView').classList.remove('hidden');
+      document.getElementById('backHomeBox').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showPortalHome() {
+      document.getElementById('registrationView').classList.add('hidden');
+      document.getElementById('backHomeBox').classList.add('hidden');
+      document.getElementById('portalHomeSection').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updatePortalCardStates(phase, cfg) {
+      const btnInit = document.getElementById('btnCardInitialReg');
+      const iconInit = document.getElementById('iconInitialReg');
+      const badgeInit = document.getElementById('badgeInitialReg');
+      const ctaInit = document.getElementById('ctaInitialReg');
+
+      const btnMod = document.getElementById('btnCardModifyReg');
+      const iconMod = document.getElementById('iconModifyReg');
+      const badgeMod = document.getElementById('badgeModifyReg');
+      const ctaMod = document.getElementById('ctaModifyReg');
+
+      const pBanner = document.getElementById('portalPhaseBanner');
+      const pTitle = document.getElementById('portalPhaseTitle');
+      const pSub = document.getElementById('portalPhaseSub');
+
+      const enabledInitClass = 'group text-left bg-white hover:bg-indigo-50 border-2 border-indigo-200 hover:border-indigo-600 rounded-2xl p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer';
+      const enabledModClass = 'group text-left bg-white hover:bg-amber-50 border-2 border-amber-200 hover:border-amber-600 rounded-2xl p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer';
+      const disabledCardClass = 'text-left bg-slate-100 border-2 border-slate-200 rounded-2xl p-6 shadow-none transition flex flex-col justify-between opacity-60 cursor-not-allowed select-none';
+
+      pTitle.textContent = systemState.phaseLabel;
+
+      if (phase === 'INITIAL') {
+        // 初始報名階段：自習報名可點按、加退選鎖定不可點按
+        pBanner.className = 'bg-emerald-50 border-l-4 border-emerald-600 p-4 rounded-r-xl shadow-sm flex items-start gap-3';
+        pSub.textContent = `目前為「初次報名階段」（截止時間：${cfg.REG_DEADLINE || '-'}），請點選「1. 自習報名」；「2. 加退選」將於初始報名截止後開放。`;
+
+        btnInit.disabled = false;
+        btnInit.className = enabledInitClass;
+        iconInit.className = 'w-12 h-12 rounded-xl bg-indigo-100 text-indigo-700 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center text-2xl font-bold transition';
+        badgeInit.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        badgeInit.textContent = '開放報名中';
+        ctaInit.className = 'mt-5 text-sm font-bold text-indigo-700 group-hover:translate-x-1 transition';
+        ctaInit.textContent = '進入自習報名頁面 →';
+
+        btnMod.disabled = true;
+        btnMod.className = disabledCardClass;
+        iconMod.className = 'w-12 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center text-2xl font-bold';
+        badgeMod.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-500';
+        badgeMod.textContent = '尚未開放';
+        ctaMod.className = 'mt-5 text-xs font-semibold text-slate-500';
+        ctaMod.textContent = '🔒 初始報名階段暫不可點按';
+      } else if (phase === 'MODIFY') {
+        // 初始報名截止後異動階段：自動隱藏已截止的「1. 自習報名」卡片，將「2. 加退選」放大為滿版主視覺
+        pBanner.className = 'bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm flex items-start gap-3';
+        pSub.textContent = `初次報名已截止，目前為「加退選異動階段」（最終截止：${cfg.MODIFY_DEADLINE || '-'}），原已報名者可修改／退選，初次未報名者亦可點選下方「2. 加退選」辦理新報名。`;
+
+        btnInit.disabled = true;
+        btnInit.classList.add('hidden');
+
+        btnMod.disabled = false;
+        btnMod.className = 'md:col-span-2 group text-left bg-gradient-to-r from-amber-50 via-white to-amber-50/70 hover:bg-amber-50 border-2 border-amber-400 hover:border-amber-600 rounded-2xl p-7 shadow-md hover:shadow-lg transition flex flex-col justify-between cursor-pointer';
+        iconMod.className = 'w-14 h-14 rounded-xl bg-amber-500 text-white group-hover:bg-amber-600 flex items-center justify-center text-2xl font-bold shadow-sm transition';
+        badgeMod.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-500 text-white shadow-sm';
+        badgeMod.textContent = '現正開放加退選';
+        ctaMod.className = 'mt-5 text-base font-bold text-amber-800 group-hover:translate-x-1 transition';
+        ctaMod.textContent = '點此進入加退選頁面（支援原報名者異動／初次未報名者新報名） →';
+      } else if (phase === 'WAITING_MODIFY') {
+        // 初次報名已截止，等待加退選開放期間：兩者皆鎖定
+        pBanner.className = 'bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm flex items-start gap-3';
+        pSub.textContent = `初次報名已於 ${cfg.REG_DEADLINE || '-'} 截止；加退選功能將於 ${cfg.MODIFY_START || '-'} 開放點按。`;
+
+        btnInit.disabled = true;
+        btnInit.className = disabledCardClass;
+        iconInit.className = 'w-12 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center text-2xl font-bold';
+        badgeInit.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-500';
+        badgeInit.textContent = '已截止';
+        ctaInit.className = 'mt-5 text-xs font-semibold text-slate-500';
+        ctaInit.textContent = '🔒 初次報名已截止';
+
+        btnMod.disabled = true;
+        btnMod.className = disabledCardClass;
+        iconMod.className = 'w-12 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center text-2xl font-bold';
+        badgeMod.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700';
+        badgeMod.textContent = '待開放';
+        ctaMod.className = 'mt-5 text-xs font-semibold text-slate-500';
+        ctaMod.textContent = `🔒 將於 ${cfg.MODIFY_START || '-'} 開放`;
+      } else {
+        // 完全截止：兩者皆鎖定
+        pBanner.className = 'bg-rose-50 border-l-4 border-rose-600 p-4 rounded-r-xl shadow-sm flex items-start gap-3';
+        pSub.textContent = cfg.OFFICE_CONTACT || '目前已超過報名與加退選最終截止時間，如有疑問請洽教務處。';
+
+        btnInit.disabled = true;
+        btnInit.className = disabledCardClass;
+        iconInit.className = 'w-12 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center text-2xl font-bold';
+        badgeInit.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700';
+        badgeInit.textContent = '已截止';
+        ctaInit.className = 'mt-5 text-xs font-semibold text-slate-500';
+        ctaInit.textContent = '🔒 已停止報名';
+
+        btnMod.disabled = true;
+        btnMod.className = disabledCardClass;
+        iconMod.className = 'w-12 h-12 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center text-2xl font-bold';
+        badgeMod.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700';
+        badgeMod.textContent = '已截止';
+        ctaMod.className = 'mt-5 text-xs font-semibold text-slate-500';
+        ctaMod.textContent = '🔒 已停止加退選';
+      }
+    }
+
+    function initCheckboxEvents() {
+      const agreeCb = document.getElementById('agreeCheckbox');
+      const startBtn = document.getElementById('btnStartReg');
+
+      agreeCb.addEventListener('change', () => {
+        if (!systemState || systemState.regPhase === 'CLOSED' || systemState.regPhase === 'WAITING_MODIFY') {
+          return;
+        }
+        if (agreeCb.checked) {
+          startBtn.disabled = false;
+          if (systemState.regPhase === 'MODIFY') {
+            startBtn.className = 'px-6 py-3 rounded-lg font-bold text-white bg-amber-600 hover:bg-amber-700 cursor-pointer transition shadow-md';
+            startBtn.textContent = '同意公約，開始填寫【加退選／異動申請表】';
+          } else {
+            startBtn.className = 'px-6 py-3 rounded-lg font-bold text-white bg-indigo-700 hover:bg-indigo-800 cursor-pointer transition shadow-md';
+            startBtn.textContent = '同意公約，開始填寫【自習報名表】';
+          }
+        } else {
+          startBtn.disabled = true;
+          startBtn.className = 'px-6 py-3 rounded-lg font-bold text-white bg-slate-400 cursor-not-allowed transition shadow-sm';
+          startBtn.textContent = '請先勾選同意公約後繼續填寫';
+        }
+      });
+
+      startBtn.addEventListener('click', () => {
+        const formSec = document.getElementById('formSection');
+        formSec.classList.remove('hidden');
+        formSec.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      document.querySelectorAll('input[name="studyDay"]').forEach(cb => {
+        cb.addEventListener('change', updateDayCount);
+      });
+
+      const withdrawCb = document.getElementById('isWithdrawAll');
+      withdrawCb.addEventListener('change', () => {
+        const box = document.getElementById('daysSelectionBox');
+        if (withdrawCb.checked) {
+          box.classList.add('opacity-40', 'pointer-events-none');
+        } else {
+          box.classList.remove('opacity-40', 'pointer-events-none');
+        }
+      });
+
+      document.getElementById('regForm').addEventListener('submit', handleFormSubmit);
+    }
+
+    function selectAllDays(checked) {
+      document.querySelectorAll('input[name="studyDay"]').forEach(cb => cb.checked = checked);
+      updateDayCount();
+    }
+
+    function selectWeekdaysOnly() {
+      document.querySelectorAll('input[name="studyDay"]').forEach(cb => {
+        cb.checked = cb.value !== 'sat';
+      });
+      updateDayCount();
+    }
+
+    function updateDayCount() {
+      const count = document.querySelectorAll('input[name="studyDay"]:checked').length;
+      document.getElementById('selectedCountText').textContent = `目前已勾選：${count} 天`;
+    }
+
+    async function callGasApi(payload) {
+      if (GAS_API_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+        throw new Error('尚未設定 GAS_API_URL，請先部署 Apps Script 並填入網址。');
+      }
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function loadSystemConfig() {
+      try {
+        const data = await callGasApi({ action: 'getConfig' });
+        if (!data.success) throw new Error(data.message);
+        systemState = data;
+        const cfg = data.config;
+
+        document.getElementById('schoolYearBadge').textContent = cfg.SCHOOL_YEAR || '東興國中自習系統';
+        document.getElementById('infoWeekday').textContent = cfg.STUDY_PERIOD_WEEKDAY || '-';
+        document.getElementById('infoSaturday').textContent = cfg.STUDY_PERIOD_SATURDAY || '-';
+        document.getElementById('infoRegDeadline').textContent = cfg.REG_DEADLINE || '-';
+        document.getElementById('infoModDeadline').textContent = cfg.MODIFY_DEADLINE || '-';
+        document.getElementById('infoSeat').textContent = cfg.SEAT_ANNOUNCE_INFO || '-';
+        document.getElementById('infoFee').textContent = cfg.FEE_INFO || '-';
+        document.getElementById('rulesContent').textContent = cfg.RULES_TEXT || '';
+        document.getElementById('officeContactFooter').textContent = cfg.OFFICE_CONTACT || '家長有疑問請聯絡教務處。';
+
+        // 更新首頁按鈕卡片狀態
+        updatePortalCardStates(data.regPhase, cfg);
+        updateLeaveCardState(cfg);
+        updatePaymentCardState(cfg);
+
+        // 更新內頁表單樣式與文案
+        const banner = document.getElementById('statusBanner');
+        const pTitle = document.getElementById('phaseTitle');
+        const pSub = document.getElementById('phaseSub');
+        const startBtn = document.getElementById('btnStartReg');
+        const submitBtn = document.getElementById('submitBtn');
+        const formHeaderBar = document.getElementById('formHeaderBar');
+
+        pTitle.textContent = data.phaseLabel;
+
+        if (data.regPhase === 'INITIAL') {
+          banner.className = 'bg-emerald-50 border-l-4 border-emerald-600 p-4 rounded-r-lg shadow-sm flex items-start gap-3';
+          pSub.textContent = '目前為正式報名期間，請先詳閱下方辦法與公約並勾選同意後進行報名。';
+          document.getElementById('modeBadge').textContent = '正式報名期間';
+          document.getElementById('formHeaderTitle').textContent = '二、填寫學生與家長自習報名資料';
+          submitBtn.textContent = '確認送出報名資料';
+        } else if (data.regPhase === 'MODIFY') {
+          banner.className = 'bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg shadow-sm flex items-start gap-3';
+          pSub.textContent = '目前為截止日後加退選期間（退選、修改、加報名），每週統一處理一次，次週起生效。';
+          formHeaderBar.className = 'bg-amber-700 text-white px-6 py-4 flex items-center justify-between';
+          document.getElementById('modeBadge').textContent = '截止日後加退選 / 異動';
+          document.getElementById('modeBadge').className = 'text-xs bg-amber-900 text-amber-100 font-bold px-2.5 py-1 rounded';
+          document.getElementById('formHeaderTitle').textContent = '二、截止日後加退選 / 異動申請表';
+          document.getElementById('modifySubModeSelector').classList.remove('hidden');
+          switchModifySubMode('EXISTING');
+        } else {
+          banner.className = 'bg-rose-50 border-l-4 border-rose-600 p-4 rounded-r-lg shadow-sm flex items-start gap-3';
+          pSub.textContent = cfg.OFFICE_CONTACT || '目前已非線上報名與異動開放時段，如有疑問請洽教務處。';
+          startBtn.disabled = true;
+          startBtn.textContent = '目前已停止線上報名與異動';
+        }
+      } catch (err) {
+        document.getElementById('portalPhaseBanner').className = 'bg-rose-50 border-l-4 border-rose-600 p-4 rounded-r-xl shadow-sm flex items-start gap-3';
+        document.getElementById('portalPhaseTitle').textContent = '系統連線失敗';
+        document.getElementById('portalPhaseSub').textContent = err.message;
+        document.getElementById('phaseTitle').textContent = '系統連線提示';
+        document.getElementById('phaseSub').textContent = err.message;
+        document.getElementById('rulesContent').textContent = '無法載入試算表設定，請確認 Apps Script 網址是否正確設定並已發布為「所有人」可存取。';
+      }
+    }
+
+    let modOtpVerified = false;
+    let modifySubMode = 'EXISTING'; // 'EXISTING' | 'NEW'
+
+    function switchModifySubMode(mode) {
+      modifySubMode = mode;
+      const btnEx = document.getElementById('btnSubModeExisting');
+      const btnNew = document.getElementById('btnSubModeNew');
+      const verifyBox = document.getElementById('modifyVerifyBox');
+      const newNotice = document.getElementById('newRegInModifyNotice');
+      const wrapper = document.getElementById('regFormFieldsWrapper');
+      const withdrawBox = document.getElementById('withdrawBox');
+      const submitBtn = document.getElementById('submitBtn');
+      const clsEl = document.getElementById('studentClass');
+      const seatEl = document.getElementById('seatNo');
+
+      if (mode === 'NEW') {
+        btnNew.className = 'text-left p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 shadow-sm transition';
+        btnEx.className = 'text-left p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 transition';
+        verifyBox.classList.add('hidden');
+        newNotice.classList.remove('hidden');
+        withdrawBox.classList.add('hidden');
+        document.getElementById('isWithdrawAll').checked = false;
+        document.getElementById('daysSelectionBox').classList.remove('opacity-40', 'pointer-events-none');
+
+        wrapper.classList.remove('opacity-45', 'pointer-events-none', 'select-none');
+        clsEl.readOnly = false;
+        seatEl.readOnly = false;
+        clsEl.classList.remove('bg-slate-100');
+        seatEl.classList.remove('bg-slate-100');
+
+        submitBtn.textContent = '確認送出加退選新報名資料';
+        submitBtn.className = 'w-full sm:w-auto px-8 py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-md transition text-base';
+      } else {
+        btnEx.className = 'text-left p-3.5 rounded-xl border-2 border-amber-500 bg-amber-50 shadow-sm transition';
+        btnNew.className = 'text-left p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 transition';
+        verifyBox.classList.remove('hidden');
+        newNotice.classList.add('hidden');
+        withdrawBox.classList.remove('hidden');
+
+        if (!modOtpVerified) {
+          wrapper.classList.add('opacity-45', 'pointer-events-none', 'select-none');
+        }
+        submitBtn.textContent = '確認送出加退選異動申請';
+        submitBtn.className = 'w-full sm:w-auto px-8 py-3.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-md transition text-base';
+      }
+    }
+
+    async function handleSendModOtp() {
+      const btn = document.getElementById('btnSendModOtp');
+      const msgEl = document.getElementById('modOtpStatusMsg');
+      const studentClass = document.getElementById('modVClass').value.trim();
+      const seatNo = document.getElementById('modVSeat').value.trim();
+      const email = document.getElementById('modVEmail').value.trim();
+
+      if (!studentClass || !seatNo || !email) {
+        alert('請先填寫學生班級、座號及原報名登記之家長 Email 信箱。');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '驗證碼寄送中...';
+      msgEl.textContent = '';
+
+      try {
+        const res = await callGasApi({
+          action: 'sendOtp',
+          purpose: 'MODIFY',
+          studentClass,
+          seatNo,
+          email
+        });
+        msgEl.className = res.success ? 'text-xs font-semibold text-emerald-700' : 'text-xs font-semibold text-rose-600';
+        msgEl.textContent = res.message;
+      } catch (err) {
+        alert('寄送失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '寄送 6 位數驗證碼至信箱';
+      }
+    }
+
+    async function handleVerifyModOtp() {
+      const btn = document.getElementById('btnVerifyModOtp');
+      const studentClass = document.getElementById('modVClass').value.trim();
+      const seatNo = document.getElementById('modVSeat').value.trim();
+      const email = document.getElementById('modVEmail').value.trim();
+      const otp = document.getElementById('modVOtp').value.trim();
+
+      if (!studentClass || !seatNo || !email || !otp) {
+        alert('請完整輸入班級、座號、登記信箱與 6 位數驗證碼。');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '驗證並讀取資料中...';
+
+      try {
+        const res = await callGasApi({
+          action: 'verifyOtpAndGetRegistration',
+          studentClass,
+          seatNo,
+          email,
+          otp
+        });
+        if (!res.success) {
+          alert(res.message);
+          return;
+        }
+
+        const st = res.student;
+        modOtpVerified = true;
+        document.getElementById('modVerifiedBadge').classList.remove('hidden');
+        const wrapper = document.getElementById('regFormFieldsWrapper');
+        wrapper.classList.remove('opacity-45', 'pointer-events-none', 'select-none');
+
+        const clsEl = document.getElementById('studentClass');
+        const seatEl = document.getElementById('seatNo');
+        const nameEl = document.getElementById('studentName');
+        clsEl.value = st.studentClass;
+        seatEl.value = st.seatNo;
+        nameEl.value = st.studentName;
+        clsEl.readOnly = true;
+        seatEl.readOnly = true;
+        clsEl.classList.add('bg-slate-100');
+        seatEl.classList.add('bg-slate-100');
+
+        document.getElementById('parentName').value = st.parentName || '';
+        document.getElementById('parentPhone').value = st.parentPhone || '';
+        document.getElementById('parentEmail').value = st.parentEmail || email;
+
+        const dowMap = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+        document.querySelectorAll('input[name="studyDay"]').forEach(cb => {
+          const dIdx = dowMap[cb.value];
+          cb.checked = Boolean(st.days && st.days[dIdx]);
+        });
+        updateDayCount();
+        alert(res.message);
+      } catch (err) {
+        alert('驗證失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '驗證並帶入原報名資料';
+      }
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      if (systemState && systemState.regPhase === 'MODIFY' && modifySubMode === 'EXISTING' && !modOtpVerified) {
+        alert('請先完成上方「步驟 A：家長身分驗證」並帶入原報名資料後再送出；若初次報名期間未曾報名，請切換至「選項二：初次未報名學生」。');
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      const isWithdrawAll = document.getElementById('isWithdrawAll').checked;
+
+      const days = { mon: false, tue: false, wed: false, thu: false, fri: false, sat: false };
+      document.querySelectorAll('input[name="studyDay"]:checked').forEach(cb => {
+        days[cb.value] = true;
+      });
+
+      const isExistingMod = (systemState && systemState.regPhase === 'MODIFY' && modifySubMode === 'EXISTING');
+      const payload = {
+        action: 'submitRegistration',
+        verifyEmail: isExistingMod && document.getElementById('modVEmail') ? document.getElementById('modVEmail').value.trim() : '',
+        otp: isExistingMod && document.getElementById('modVOtp') ? document.getElementById('modVOtp').value.trim() : '',
+        studentClass: document.getElementById('studentClass').value.trim(),
+        seatNo: document.getElementById('seatNo').value.trim(),
+        studentName: document.getElementById('studentName').value.trim(),
+        days: days,
+        isWithdrawAll: isWithdrawAll,
+        parentName: document.getElementById('parentName').value.trim(),
+        parentPhone: document.getElementById('parentPhone').value.trim(),
+        parentEmail: document.getElementById('parentEmail').value.trim(),
+        note: document.getElementById('note').value.trim()
+      };
+
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '資料寫入與寄發確認信中，請稍候...';
+
+      try {
+        const res = await callGasApi(payload);
+        alert(res.message);
+        if (res.success) {
+          document.getElementById('regForm').reset();
+          document.getElementById('daysSelectionBox').classList.remove('opacity-40', 'pointer-events-none');
+          updateDayCount();
+        }
+      } catch (err) {
+        alert('送出失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+  </script>
+</body>
+</html>

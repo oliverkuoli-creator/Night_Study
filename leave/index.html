@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>東興國中九年級晚間暨週六自習 - 家長線上請假系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; background-color: #f3f6fa; }
+  </style>
+</head>
+<body class="text-slate-800">
+  <!-- 頂部導覽列 -->
+  <header class="bg-teal-900 text-white shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <span id="schoolYearBadge" class="inline-block bg-teal-700 text-teal-100 text-xs font-semibold px-2.5 py-1 rounded-full mb-1">載入學期資訊中...</span>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-wide">東興國中自習系統 — 家長專用請假系統</h1>
+        <p class="text-teal-200 text-sm mt-0.5">需經家長登記信箱驗證碼核對後方可請假</p>
+      </div>
+      <nav class="flex flex-wrap gap-2 text-sm">
+        <a href="../index.html" class="bg-teal-800 hover:bg-teal-700 text-white px-3 py-1.5 rounded-lg transition">返回首頁</a>
+        <a href="./index.html" class="bg-white text-teal-900 font-semibold px-3 py-1.5 rounded-lg shadow-sm">家長請假</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
+    <!-- 尚未開放時間鎖定橫幅（2027-02-19 00:00 前顯示） -->
+    <div id="leaveNotOpenBanner" class="hidden bg-rose-50 border-l-4 border-rose-600 p-4 rounded-r-lg shadow-sm text-sm text-rose-950 space-y-1">
+      <div class="font-bold text-base">🔒 家長線上請假系統尚未開放</div>
+      <p id="leaveNotOpenDesc">本學期晚間暨週六自習將於 <strong>2027-02-22</strong> 正式開始，家長線上請假系統將於 <strong>2027-02-19 00:00</strong> 起開放使用。</p>
+    </div>
+
+    <!-- 重要規定提示 -->
+    <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg shadow-sm text-sm text-amber-950 space-y-1">
+      <div class="font-bold text-base">⚠ 家長請假重要規定：</div>
+      <p>1. 依據自習辦法第9條：需請假者，<strong>請家長務必親自透過本系統驗證請假（勿讓同學自行填寫）</strong>，請假不予退費。</p>
+      <p>2. 系統會自動阻擋<strong>「非自習日（學期起訖期間外、週日、暫停自習日）」</strong>與<strong>「該生未報名參加的星期」</strong>，不符合條件之日期無法點選加入。</p>
+      <p id="cutoffInfoText" class="font-semibold text-rose-700">3. 線上請假截止時間載入中... 若已超過請假截止時間或有疑問，請直接聯絡教務處。</p>
+    </div>
+
+    <!-- 步驟一：家長身分與 Email 驗證 -->
+    <section id="verifySection" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-slate-800 text-white px-6 py-4">
+        <h2 class="text-lg font-bold">一、家長身分驗證（寄送一次性驗證碼）</h2>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">學生班級 <span class="text-rose-500">*</span></label>
+            <input type="text" id="vClass" placeholder="例如：901"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">學生座號 <span class="text-rose-500">*</span></label>
+            <input type="number" id="vSeat" placeholder="例如：15"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">報名時登記的家長 Email <span class="text-rose-500">*</span></label>
+            <input type="email" id="vEmail" placeholder="parent@example.com"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button type="button" id="btnSendOtp"
+            class="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-lg shadow-sm transition">
+            寄送 6 位數驗證碼至信箱
+          </button>
+          <span id="otpStatusMsg" class="text-sm text-teal-700 font-medium"></span>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-end gap-4">
+          <div class="w-full sm:w-64">
+            <label class="block text-sm font-semibold text-slate-700 mb-1">輸入信箱收到的 6 位數驗證碼 <span class="text-rose-500">*</span></label>
+            <input type="text" id="vOtp" maxlength="6" placeholder="請輸入 6 位數字"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg tracking-widest font-mono text-lg focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <button type="button" id="btnVerifyOtp"
+            class="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg shadow-sm transition">
+            驗證並進入請假系統
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 步驟二：學生資料與請假操作區（驗證通過後顯示） -->
+    <section id="leaveSection" class="hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 mb-4">
+          <h2 class="text-lg font-bold text-slate-800">二、學生自習報名資訊確認</h2>
+          <span class="text-xs bg-teal-100 text-teal-800 font-bold px-3 py-1 rounded-full">家長身分已驗證</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+          <div class="bg-slate-50 p-3 rounded-lg">
+            <div class="text-slate-500 text-xs">班級座號姓名</div>
+            <div class="font-bold text-base text-slate-900 mt-0.5" id="stIdentity">-</div>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg">
+            <div class="text-slate-500 text-xs">已報名參加星期</div>
+            <div class="font-bold text-base text-teal-700 mt-0.5" id="stDays">-</div>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg">
+            <div class="text-slate-500 text-xs">編排自習教室與座位</div>
+            <div class="font-bold text-sm text-slate-800 mt-0.5" id="stRooms">-</div>
+          </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 flex flex-wrap gap-4">
+          <span id="periodWeekdayHint">平日夜讀期間：-</span>
+          <span id="periodSaturdayHint">週六自習期間：-</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-teal-800 text-white px-6 py-4">
+          <h2 class="text-lg font-bold">三、新增請假日期與事由</h2>
+        </div>
+        <div class="p-6 space-y-5">
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">1A. 單日日曆選取器（選擇單一日期加入）</label>
+              <div class="flex flex-wrap items-center gap-3">
+                <input type="date" id="pickDate"
+                  class="px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500" />
+                <button type="button" id="btnAddDate" disabled
+                  class="px-5 py-2.5 bg-slate-300 text-slate-500 cursor-not-allowed font-semibold rounded-lg shadow-sm transition">
+                  + 加入此請假日期
+                </button>
+              </div>
+              <p id="dateCheckFeedback" class="text-sm mt-2 font-medium hidden"></p>
+            </div>
+
+            <!-- v10 新增：有效自習日多日快速勾選面板 -->
+            <div class="bg-teal-50/60 border border-teal-200 rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-teal-950">1B. 有效自習日快速多選清單（已自動排除非自習日與暫停日）</div>
+                  <div class="text-xs text-teal-700">可直接勾選多個自習日期並一鍵加入下方請假清單</div>
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs">
+                  <button type="button" onclick="quickCheckNextDays(7)" class="px-2.5 py-1 bg-white border border-teal-300 text-teal-800 rounded hover:bg-teal-100 font-semibold">勾選近期 7 天</button>
+                  <button type="button" onclick="clearQuickChecks()" class="px-2.5 py-1 bg-white border border-slate-300 text-slate-600 rounded hover:bg-slate-100">清除勾選</button>
+                  <button type="button" onclick="addCheckedQuickDates()" class="px-3 py-1 bg-teal-700 hover:bg-teal-800 text-white rounded font-bold shadow-sm">+ 批次加入勾選日期</button>
+                </div>
+              </div>
+              <div id="quickDatesContainer" class="max-h-44 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 pt-1">
+                <span class="text-xs text-slate-400 col-span-full">驗證身分後將自動列出可請假日期...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+            <div class="text-xs font-semibold text-slate-500 mb-2">本次預計請假日期清單：</div>
+            <div id="selectedDatesContainer" class="flex flex-wrap gap-2">
+              <span class="text-sm text-slate-400">尚未加入任何請假日期</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">2. 請假事由 <span class="text-rose-500">*</span></label>
+            <select id="leaveReason"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500">
+              <option value="">-- 請選擇請假事由 --</option>
+              <option value="病假（身體不適/就醫）">病假（身體不適/就醫）</option>
+              <option value="事假（家庭重要事務）">事假（家庭重要事務）</option>
+              <option value="補習/才藝/課外課程">補習/才藝/課外課程</option>
+              <option value="公假（校內外競賽或活動）">公假（校內外競賽或活動）</option>
+              <option value="喪假">喪假</option>
+              <option value="其他原因（請於下方備註說明）">其他原因（請於下方備註說明）</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">3. 備註說明欄</label>
+            <textarea id="leaveNote" rows="3" placeholder="請補充說明請假原因或家長聯絡事項（選填）..."
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500"></textarea>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button type="button" id="btnSubmitLeave"
+              class="w-full sm:w-auto px-8 py-3 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl shadow-md transition">
+              確認送出請假申請
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-base font-bold text-slate-800 mb-3">已核備之歷史請假紀錄</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b">
+                <th class="py-2.5 px-3">請假日期</th>
+                <th class="py-2.5 px-3">星期</th>
+                <th class="py-2.5 px-3">請假事由</th>
+                <th class="py-2.5 px-3">備註說明</th>
+                <th class="py-2.5 px-3 text-right">線上取消</th>
+              </tr>
+            </thead>
+            <tbody id="historyLeaveTbody" class="divide-y divide-slate-200">
+              <tr><td colspan="5" class="py-4 text-center text-slate-400">尚無請假紀錄</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bg-white rounded-xl p-5 border border-slate-200 text-center text-sm text-slate-600 shadow-sm">
+      <p class="font-bold text-rose-700" id="officeContactFooter">家長如有疑問或超過請假截止時間，請直接聯絡東興國中教務處。</p>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 【重要設定】請將下方網址替換為您部署 Google Apps Script 後取得的 Web App URL
+    // =========================================================================
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxCyOqlG4QBB6uPxkMpYp2U-HpJeOaflp8z2cO6XyLo5uy8rkyPLyvEDGiaiXAjl-4fSA/exec';
+
+    let sysConfig = null;
+    let suspendedMap = {};
+    let verifiedStudent = null;
+    let existingLeaveDates = new Set();
+    let selectedLeaveDates = [];
+
+    const DAY_NAMES = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+
+    const DEFAULT_LEAVE_OPEN_STR = '2027-02-19 00:00';
+
+    function parseTaipeiDateTime(dtStr) {
+      const clean = String(dtStr || DEFAULT_LEAVE_OPEN_STR).trim();
+      const m = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}))?/);
+      if (!m) return new Date('2027-02-19T00:00:00+08:00');
+      const yyyy = m[1];
+      const mm = m[2].padStart(2, '0');
+      const dd = m[3].padStart(2, '0');
+      const hh = (m[4] || '00').padStart(2, '0');
+      const min = (m[5] || '00').padStart(2, '0');
+      return new Date(`${yyyy}-${mm}-${dd}T${hh}:${min}:00+08:00`);
+    }
+
+    function applyLeaveOpenGate(cfg) {
+      const openStr = (cfg && cfg.LEAVE_OPEN_TIME) ? String(cfg.LEAVE_OPEN_TIME).trim() : DEFAULT_LEAVE_OPEN_STR;
+      const openDate = parseTaipeiDateTime(openStr);
+      const isOpen = new Date() >= openDate;
+      const banner = document.getElementById('leaveNotOpenBanner');
+      const verifySec = document.getElementById('verifySection');
+      const btnSend = document.getElementById('btnSendOtp');
+      const btnVerify = document.getElementById('btnVerifyOtp');
+
+      if (!isOpen) {
+        banner.classList.remove('hidden');
+        document.getElementById('leaveNotOpenDesc').innerHTML =
+          `本學期晚間暨週六自習將於 <strong>2027-02-22</strong> 正式開始，家長線上請假系統將於 <strong>${openStr}</strong> 起開放使用。`;
+        verifySec.classList.add('opacity-60', 'pointer-events-none', 'select-none');
+        btnSend.disabled = true;
+        btnVerify.disabled = true;
+        btnSend.textContent = `尚未開放（${openStr.split(' ')[0]} 開放）`;
+      } else {
+        banner.classList.add('hidden');
+        verifySec.classList.remove('opacity-60', 'pointer-events-none', 'select-none');
+        btnSend.disabled = false;
+        btnVerify.disabled = false;
+        btnSend.textContent = '寄送 6 位數驗證碼至信箱';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      applyLeaveOpenGate(null);
+      await loadConfig();
+      document.getElementById('btnSendOtp').addEventListener('click', handleSendOtp);
+      document.getElementById('btnVerifyOtp').addEventListener('click', handleVerifyOtp);
+      document.getElementById('pickDate').addEventListener('input', onPickDateChange);
+      document.getElementById('pickDate').addEventListener('change', onPickDateChange);
+      document.getElementById('btnAddDate').addEventListener('click', handleAddDate);
+      document.getElementById('btnSubmitLeave').addEventListener('click', handleSubmitLeave);
+    });
+
+    function parsePeriodRange(periodStr) {
+      if (!periodStr) return null;
+      const matches = String(periodStr).match(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g);
+      if (!matches || matches.length < 2) return null;
+      const norm = s => {
+        const parts = s.replace(/\//g, '-').split('-');
+        return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+      };
+      return { start: norm(matches[0]), end: norm(matches[1]) };
+    }
+
+    function setAddButtonState(enabled) {
+      const btn = document.getElementById('btnAddDate');
+      btn.disabled = !enabled;
+      if (enabled) {
+        btn.className = 'px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white cursor-pointer font-semibold rounded-lg shadow-sm transition';
+      } else {
+        btn.className = 'px-5 py-2.5 bg-slate-300 text-slate-500 cursor-not-allowed font-semibold rounded-lg shadow-sm transition';
+      }
+    }
+
+    async function callGasApi(payload) {
+      if (GAS_API_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+        throw new Error('尚未設定 GAS_API_URL，請先部署 Apps Script 並填入網址。');
+      }
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function loadConfig() {
+      try {
+        const data = await callGasApi({ action: 'getConfig' });
+        if (!data.success) throw new Error(data.message);
+        sysConfig = data.config;
+
+        document.getElementById('schoolYearBadge').textContent = sysConfig.SCHOOL_YEAR || '東興國中自習系統';
+        document.getElementById('cutoffInfoText').textContent =
+          `3. 線上請假截止時間：平日當日 ${sysConfig.LEAVE_CUTOFF_WEEKDAY || '17:30'} 前、週六當日 ${sysConfig.LEAVE_CUTOFF_SATURDAY || '07:50'} 前；超過時間或有疑問請聯絡教務處。`;
+        document.getElementById('officeContactFooter').textContent =
+          sysConfig.OFFICE_CONTACT || '家長有疑問或是超過請假截止時間請聯絡教務處。';
+        document.getElementById('periodWeekdayHint').textContent =
+          `平日夜讀期間：${sysConfig.STUDY_PERIOD_WEEKDAY || '未設定'}`;
+        document.getElementById('periodSaturdayHint').textContent =
+          `週六自習期間：${sysConfig.STUDY_PERIOD_SATURDAY || '未設定'}`;
+
+        suspendedMap = {};
+        (data.suspendedDates || []).forEach(item => {
+          suspendedMap[item.date] = item.reason;
+        });
+
+        applyLeaveOpenGate(sysConfig);
+      } catch (err) {
+        alert('讀取系統設定失敗：' + err.message);
+      }
+    }
+
+    async function handleSendOtp() {
+      const btn = document.getElementById('btnSendOtp');
+      const msgEl = document.getElementById('otpStatusMsg');
+      const studentClass = document.getElementById('vClass').value.trim();
+      const seatNo = document.getElementById('vSeat').value.trim();
+      const email = document.getElementById('vEmail').value.trim();
+
+      if (!studentClass || !seatNo || !email) {
+        alert('請先填寫班級、座號及報名時登記的家長 Email 信箱。');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '驗證碼寄送中...';
+      msgEl.textContent = '';
+
+      try {
+        const res = await callGasApi({
+          action: 'sendOtp',
+          studentClass,
+          seatNo,
+          email
+        });
+        if (res.success) {
+          msgEl.className = 'text-sm text-emerald-700 font-semibold';
+          msgEl.textContent = res.message;
+        } else {
+          msgEl.className = 'text-sm text-rose-600 font-semibold';
+          msgEl.textContent = res.message;
+        }
+      } catch (err) {
+        alert('寄送失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '寄送 6 位數驗證碼至信箱';
+      }
+    }
+
+    async function handleVerifyOtp() {
+      const btn = document.getElementById('btnVerifyOtp');
+      const studentClass = document.getElementById('vClass').value.trim();
+      const seatNo = document.getElementById('vSeat').value.trim();
+      const email = document.getElementById('vEmail').value.trim();
+      const otp = document.getElementById('vOtp').value.trim();
+
+      if (!otp) {
+        alert('請輸入信箱收到的 6 位數驗證碼。');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '驗證中...';
+
+      try {
+        const res = await callGasApi({
+          action: 'verifyOtpAndGetStudent',
+          studentClass,
+          seatNo,
+          email,
+          otp
+        });
+        if (!res.success) {
+          alert(res.message);
+          return;
+        }
+
+        verifiedStudent = res.student;
+        renderStudentDashboard(res.student, res.existingLeaves || []);
+      } catch (err) {
+        alert('驗證失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '驗證並進入請假系統';
+      }
+    }
+
+    function renderStudentDashboard(st, leaves) {
+      document.getElementById('leaveSection').classList.remove('hidden');
+      document.getElementById('stIdentity').textContent = `${st.studentClass} 班 ${st.seatNo} 號 ${st.studentName}`;
+
+      const enrolledDays = [];
+      for (let d = 1; d <= 6; d++) {
+        if (st.days[d]) enrolledDays.push(DAY_NAMES[d]);
+      }
+      document.getElementById('stDays').textContent = enrolledDays.length > 0 ? enrolledDays.join('、') : '無';
+      const wdSeatTxt = st.weekdaySeat && st.weekdaySeat !== '-' ? `（座位：${st.weekdaySeat}）` : '';
+      const satSeatTxt = st.satSeat && st.satSeat !== '-' ? `（座位：${st.satSeat}）` : '';
+      document.getElementById('stRooms').textContent = `平日：${st.weekdayRoom}${wdSeatTxt} ／ 週六：${st.satRoom}${satSeatTxt}`;
+
+      const pickInput = document.getElementById('pickDate');
+      const hasWeekday = Boolean(st.days[1] || st.days[2] || st.days[3] || st.days[4] || st.days[5]);
+      const hasSat = Boolean(st.days[6]);
+      const wdRange = sysConfig ? parsePeriodRange(sysConfig.STUDY_PERIOD_WEEKDAY) : null;
+      const satRange = sysConfig ? parsePeriodRange(sysConfig.STUDY_PERIOD_SATURDAY) : null;
+
+      const minCandidates = [];
+      const maxCandidates = [];
+      if (hasWeekday && wdRange) { minCandidates.push(wdRange.start); maxCandidates.push(wdRange.end); }
+      if (hasSat && satRange) { minCandidates.push(satRange.start); maxCandidates.push(satRange.end); }
+      if (minCandidates.length > 0) {
+        minCandidates.sort();
+        maxCandidates.sort();
+        pickInput.min = minCandidates[0];
+        pickInput.max = maxCandidates[maxCandidates.length - 1];
+      }
+      pickInput.value = '';
+      setAddButtonState(false);
+
+      existingLeaveDates = new Set(leaves.map(l => l.date));
+      renderQuickDatesList();
+
+      const now = new Date();
+      const todayStr = now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getDate()).padStart(2, '0');
+      const nowHHmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+      const tbody = document.getElementById('historyLeaveTbody');
+      if (leaves.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">尚無請假紀錄</td></tr>';
+      } else {
+        tbody.innerHTML = leaves.map(l => {
+          const dow = new Date(l.date.replace(/-/g, '/') + ' 12:00:00').getDay();
+          const cutoff = sysConfig
+            ? (dow === 6 ? (sysConfig.LEAVE_CUTOFF_SATURDAY || '07:50') : (sysConfig.LEAVE_CUTOFF_WEEKDAY || '17:30'))
+            : '17:30';
+          const canCancel = (l.date > todayStr) || (l.date === todayStr && nowHHmm <= cutoff);
+          const actionHtml = canCancel
+            ? `<button type="button" onclick="handleCancelLeave('${l.id}', '${l.date}')" class="px-2.5 py-1 bg-rose-100 hover:bg-rose-600 text-rose-800 hover:text-white text-xs font-bold rounded transition">取消請假</button>`
+            : `<span class="text-xs text-slate-400">已逾取消時限</span>`;
+          return `
+            <tr>
+              <td class="py-2.5 px-3 font-medium">${l.date}</td>
+              <td class="py-2.5 px-3">${l.dayOfWeek}</td>
+              <td class="py-2.5 px-3">${l.reason}</td>
+              <td class="py-2.5 px-3 text-slate-500">${l.note || '-'}</td>
+              <td class="py-2.5 px-3 text-right">${actionHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('leaveSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function showDateFeedback(msg, isError) {
+      const el = document.getElementById('dateCheckFeedback');
+      el.classList.remove('hidden', 'text-rose-600', 'text-emerald-700');
+      el.classList.add(isError ? 'text-rose-600' : 'text-emerald-700');
+      el.textContent = msg;
+    }
+
+    function validateSingleDate(dateStr) {
+      if (!verifiedStudent) return { valid: false, msg: '請先完成家長身分驗證。' };
+      if (!dateStr) return { valid: false, msg: '請先選擇一個日期。' };
+
+      const dObj = new Date(dateStr.replace(/-/g, '/') + ' 12:00:00');
+      const dow = dObj.getDay();
+
+      if (dow === 0) {
+        return { valid: false, msg: `❌ 無法加入：${dateStr}（週日）為非自習日。` };
+      }
+
+      if (sysConfig) {
+        if (dow === 6) {
+          const satRange = parsePeriodRange(sysConfig.STUDY_PERIOD_SATURDAY);
+          if (satRange && (dateStr < satRange.start || dateStr > satRange.end)) {
+            return {
+              valid: false,
+              msg: `❌ 無法加入：${dateStr} 不在週六自習期間（${satRange.start} ~ ${satRange.end}）內，屬於非自習日。`
+            };
+          }
+        } else {
+          const wdRange = parsePeriodRange(sysConfig.STUDY_PERIOD_WEEKDAY);
+          if (wdRange && (dateStr < wdRange.start || dateStr > wdRange.end)) {
+            return {
+              valid: false,
+              msg: `❌ 無法加入：${dateStr} 不在平日夜讀期間（${wdRange.start} ~ ${wdRange.end}）內，屬於非自習日。`
+            };
+          }
+        }
+      }
+
+      if (suspendedMap[dateStr]) {
+        return {
+          valid: false,
+          msg: `❌ 無法加入：${dateStr} 為暫停自習日（${suspendedMap[dateStr]}），非自習日無需請假。`
+        };
+      }
+
+      if (!verifiedStudent.days[dow]) {
+        return {
+          valid: false,
+          msg: `❌ 無法加入：${dateStr}（${DAY_NAMES[dow]}）貴子弟並未報名參加自習，無法點選加入。`
+        };
+      }
+
+      const now = new Date();
+      const todayStr = now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getDate()).padStart(2, '0');
+      const nowHHmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+      if (dateStr < todayStr) {
+        return {
+          valid: false,
+          msg: `❌ 無法加入：${dateStr} 已過期，超過請假時間請直接聯絡教務處。`
+        };
+      }
+      if (dateStr === todayStr && sysConfig) {
+        const cutoff = (dow === 6)
+          ? (sysConfig.LEAVE_CUTOFF_SATURDAY || '07:50')
+          : (sysConfig.LEAVE_CUTOFF_WEEKDAY || '17:30');
+        if (nowHHmm > cutoff) {
+          return {
+            valid: false,
+            msg: `❌ 今日已超過線上請假截止時間（${cutoff}），請直接聯絡教務處辦理！`
+          };
+        }
+      }
+
+      if (existingLeaveDates.has(dateStr)) {
+        return { valid: false, msg: `⚠ ${dateStr} 已經請過假了，無需重複加入。` };
+      }
+      if (selectedLeaveDates.includes(dateStr)) {
+        return { valid: false, msg: `⚠ ${dateStr} 已在下方請假清單中。` };
+      }
+
+      return {
+        valid: true,
+        dow: dow,
+        msg: `✔ ${dateStr}（${DAY_NAMES[dow]}）為有效自習日，請點擊「+ 加入此請假日期」。`
+      };
+    }
+
+    function onPickDateChange() {
+      const dateStr = document.getElementById('pickDate').value;
+      if (!dateStr) {
+        setAddButtonState(false);
+        document.getElementById('dateCheckFeedback').classList.add('hidden');
+        return;
+      }
+      const check = validateSingleDate(dateStr);
+      setAddButtonState(check.valid);
+      showDateFeedback(check.msg, !check.valid);
+    }
+
+    function handleAddDate() {
+      const dateStr = document.getElementById('pickDate').value;
+      const check = validateSingleDate(dateStr);
+      if (!check.valid) {
+        setAddButtonState(false);
+        showDateFeedback(check.msg, true);
+        return;
+      }
+
+      selectedLeaveDates.push(dateStr);
+      selectedLeaveDates.sort();
+      renderSelectedDates();
+      setAddButtonState(false);
+      showDateFeedback(`✔ 已將 ${dateStr}（${DAY_NAMES[check.dow]}）加入請假清單。`, false);
+    }
+
+    function removeSelectedDate(dateStr) {
+      selectedLeaveDates = selectedLeaveDates.filter(d => d !== dateStr);
+      renderSelectedDates();
+      onPickDateChange();
+    }
+
+    function renderSelectedDates() {
+      const container = document.getElementById('selectedDatesContainer');
+      if (selectedLeaveDates.length === 0) {
+        container.innerHTML = '<span class="text-sm text-slate-400">尚未加入任何請假日期</span>';
+        return;
+      }
+      container.innerHTML = selectedLeaveDates.map(d => {
+        const dow = new Date(d.replace(/-/g, '/') + ' 12:00:00').getDay();
+        return `
+          <span class="inline-flex items-center gap-2 bg-teal-100 text-teal-900 font-semibold text-sm px-3 py-1.5 rounded-full">
+            ${d} (${DAY_NAMES[dow]})
+            <button type="button" onclick="removeSelectedDate('${d}')" class="text-teal-700 hover:text-rose-600 font-bold">✕</button>
+          </span>
+        `;
+      }).join('');
+    }
+
+    async function handleSubmitLeave() {
+      if (selectedLeaveDates.length === 0) {
+        alert('請先選擇並加入至少一個請假日期。');
+        return;
+      }
+      const reason = document.getElementById('leaveReason').value;
+      if (!reason) {
+        alert('請選擇「請假事由」。');
+        return;
+      }
+      const note = document.getElementById('leaveNote').value.trim();
+      const btn = document.getElementById('btnSubmitLeave');
+
+      btn.disabled = true;
+      btn.textContent = '請假資料送出中...';
+
+      try {
+        const res = await callGasApi({
+          action: 'submitLeave',
+          studentClass: document.getElementById('vClass').value.trim(),
+          seatNo: document.getElementById('vSeat').value.trim(),
+          email: document.getElementById('vEmail').value.trim(),
+          otp: document.getElementById('vOtp').value.trim(),
+          dates: selectedLeaveDates,
+          reason: reason,
+          note: note
+        });
+        alert(res.message);
+        if (res.success) {
+          selectedLeaveDates = [];
+          renderSelectedDates();
+          document.getElementById('pickDate').value = '';
+          setAddButtonState(false);
+          document.getElementById('dateCheckFeedback').classList.add('hidden');
+          document.getElementById('leaveReason').value = '';
+          document.getElementById('leaveNote').value = '';
+          await handleVerifyOtp();
+        }
+      } catch (err) {
+        alert('送出失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '確認送出請假申請';
+      }
+    }
+
+    function renderQuickDatesList() {
+      const container = document.getElementById('quickDatesContainer');
+      if (!container || !verifiedStudent || !sysConfig) return;
+
+      const wdRange = parsePeriodRange(sysConfig.STUDY_PERIOD_WEEKDAY);
+      const satRange = parsePeriodRange(sysConfig.STUDY_PERIOD_SATURDAY);
+      const starts = [];
+      const ends = [];
+      if (wdRange) { starts.push(wdRange.start); ends.push(wdRange.end); }
+      if (satRange) { starts.push(satRange.start); ends.push(satRange.end); }
+      if (starts.length === 0) return;
+
+      starts.sort();
+      ends.sort();
+      const now = new Date();
+      const todayStr = now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getDate()).padStart(2, '0');
+      const scanStart = todayStr > starts[0] ? todayStr : starts[0];
+      const scanEnd = ends[ends.length - 1];
+
+      const validDates = [];
+      let cur = new Date(scanStart.replace(/-/g, '/') + ' 12:00:00');
+      const endObj = new Date(scanEnd.replace(/-/g, '/') + ' 12:00:00');
+      while (cur <= endObj) {
+        const dStr = cur.getFullYear() + '-' +
+          String(cur.getMonth() + 1).padStart(2, '0') + '-' +
+          String(cur.getDate()).padStart(2, '0');
+        const chk = validateSingleDate(dStr);
+        if (chk.valid) {
+          validDates.push({ date: dStr, dow: chk.dow });
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+
+      if (validDates.length === 0) {
+        container.innerHTML = '<span class="text-xs text-slate-500 col-span-full">目前無可新增之未來有效自習日</span>';
+        return;
+      }
+
+      container.innerHTML = validDates.map(item => `
+        <label class="flex items-center gap-2 bg-white border border-teal-200 hover:border-teal-500 px-2.5 py-1.5 rounded-lg cursor-pointer text-xs font-medium text-slate-800">
+          <input type="checkbox" name="quickStudyDate" value="${item.date}" class="w-4 h-4 text-teal-600 rounded" />
+          <span>${item.date.slice(5)} (${DAY_NAMES[item.dow]})</span>
+        </label>
+      `).join('');
+    }
+
+    function quickCheckNextDays(daysSpan) {
+      const now = new Date();
+      const limit = new Date(now.getTime() + daysSpan * 24 * 60 * 60 * 1000);
+      const limitStr = limit.getFullYear() + '-' +
+        String(limit.getMonth() + 1).padStart(2, '0') + '-' +
+        String(limit.getDate()).padStart(2, '0');
+      document.querySelectorAll('input[name="quickStudyDate"]').forEach(cb => {
+        cb.checked = cb.value <= limitStr;
+      });
+    }
+
+    function clearQuickChecks() {
+      document.querySelectorAll('input[name="quickStudyDate"]').forEach(cb => { cb.checked = false; });
+    }
+
+    function addCheckedQuickDates() {
+      const checked = Array.from(document.querySelectorAll('input[name="quickStudyDate"]:checked')).map(cb => cb.value);
+      if (checked.length === 0) {
+        alert('請先勾選至少一個自習日期。');
+        return;
+      }
+      let added = 0;
+      checked.forEach(dStr => {
+        const chk = validateSingleDate(dStr);
+        if (chk.valid && !selectedLeaveDates.includes(dStr)) {
+          selectedLeaveDates.push(dStr);
+          added++;
+        }
+      });
+      selectedLeaveDates.sort();
+      renderSelectedDates();
+      clearQuickChecks();
+      renderQuickDatesList();
+      if (added > 0) {
+        showDateFeedback(`✔ 已批次加入 ${added} 天自習日期至請假清單！`, false);
+      }
+    }
+
+    async function handleCancelLeave(leaveId, dateStr) {
+      if (!confirm(`確定要取消 ${dateStr} 的請假申請嗎？取消後貴子弟該日將恢復正常自習並同步更新至點名表。`)) {
+        return;
+      }
+      try {
+        const res = await callGasApi({
+          action: 'cancelLeave',
+          studentClass: document.getElementById('vClass').value.trim(),
+          seatNo: document.getElementById('vSeat').value.trim(),
+          email: document.getElementById('vEmail').value.trim(),
+          otp: document.getElementById('vOtp').value.trim(),
+          leaveId: leaveId,
+          date: dateStr
+        });
+        alert(res.message);
+        if (res.success) {
+          await handleVerifyOtp();
+        }
+      } catch (err) {
+        alert('取消請假失敗：' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
