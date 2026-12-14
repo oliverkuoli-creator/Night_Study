@@ -46,22 +46,11 @@
         <h2 class="text-lg font-bold">一、家長身分驗證（寄送一次性驗證碼）</h2>
       </div>
       <div class="p-6 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">學生班級 <span class="text-rose-500">*</span></label>
-            <input type="text" id="vClass" placeholder="例如：901"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500" />
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">學生座號 <span class="text-rose-500">*</span></label>
-            <input type="number" id="vSeat" placeholder="例如：15"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500" />
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">報名時登記的家長 Email <span class="text-rose-500">*</span></label>
-            <input type="email" id="vEmail" placeholder="parent@example.com"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500" />
-          </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">報名時登記的家長 Email <span class="text-rose-500">*</span></label>
+          <input type="email" id="vEmail" placeholder="parent@example.com"
+            class="w-full sm:max-w-md px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500" />
+          <p class="text-xs text-slate-500 mt-1.5">免背學生座號！輸入報名時登記的家長信箱收取驗證碼，驗證通過後系統將自動帶出貴子弟資料（若有多位子女報名可於下一步下拉切換）。</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-1">
@@ -89,6 +78,11 @@
     <!-- 步驟二：學生資料與請假操作區（驗證通過後顯示） -->
     <section id="leaveSection" class="hidden space-y-6">
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div id="childSwitcherBox" class="hidden mb-4 bg-teal-50 border border-teal-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="text-sm font-bold text-teal-950">👨‍👩‍👧‍👦 偵測到您名下有多位子女報名，請選擇欲請假的學生：</div>
+          <select id="studentSwitcher" onchange="onSwitchLeaveStudent()"
+            class="px-3.5 py-2 border border-teal-400 rounded-lg bg-white text-sm font-bold text-teal-950 focus:ring-2 focus:ring-teal-500"></select>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 mb-4">
           <h2 class="text-lg font-bold text-slate-800">二、學生自習報名資訊確認</h2>
           <span class="text-xs bg-teal-100 text-teal-800 font-bold px-3 py-1 rounded-full">家長身分已驗證</span>
@@ -151,9 +145,12 @@
             </div>
           </div>
 
-          <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
-            <div class="text-xs font-semibold text-slate-500 mb-2">本次預計請假日期清單：</div>
-            <div id="selectedDatesContainer" class="flex flex-wrap gap-2">
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-bold text-slate-800">本次預計請假日期與節次清單：</div>
+              <div class="text-xs text-teal-700 font-medium">💡 預設為「全時段」，若僅晚到或提早離開，可單獨勾選特定節次</div>
+            </div>
+            <div id="selectedDatesContainer" class="space-y-2.5">
               <span class="text-sm text-slate-400">尚未加入任何請假日期</span>
             </div>
           </div>
@@ -195,13 +192,14 @@
               <tr class="bg-slate-100 text-slate-700 border-b">
                 <th class="py-2.5 px-3">請假日期</th>
                 <th class="py-2.5 px-3">星期</th>
+                <th class="py-2.5 px-3">請假節次</th>
                 <th class="py-2.5 px-3">請假事由</th>
                 <th class="py-2.5 px-3">備註說明</th>
                 <th class="py-2.5 px-3 text-right">線上取消</th>
               </tr>
             </thead>
             <tbody id="historyLeaveTbody" class="divide-y divide-slate-200">
-              <tr><td colspan="5" class="py-4 text-center text-slate-400">尚無請假紀錄</td></tr>
+              <tr><td colspan="6" class="py-4 text-center text-slate-400">尚無請假紀錄</td></tr>
             </tbody>
           </table>
         </div>
@@ -217,15 +215,41 @@
     // =========================================================================
     // 【重要設定】請將下方網址替換為您部署 Google Apps Script 後取得的 Web App URL
     // =========================================================================
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxCyOqlG4QBB6uPxkMpYp2U-HpJeOaflp8z2cO6XyLo5uy8rkyPLyvEDGiaiXAjl-4fSA/exec';
+    const GAS_API_URL = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
 
     let sysConfig = null;
     let suspendedMap = {};
     let verifiedStudent = null;
-    let existingLeaveDates = new Set();
-    let selectedLeaveDates = [];
+    let existingLeavePeriodMap = {}; // { 'yyyy-MM-dd': Set(['1', '2', ...]) }
+    let selectedLeaveItems = [];     // [{ date: 'yyyy-MM-dd', dow: 2, periods: ['1', '2', '3'] }]
 
     const DAY_NAMES = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+
+    function getStudyPeriodDefs(dow) {
+      const cfg = sysConfig || {};
+      const rawStr = (dow === 6)
+        ? String(cfg.SATURDAY_PERIOD_TIMES || '08:00-09:00,09:10-10:00,10:10-11:00,11:10-12:00')
+        : String(cfg.WEEKDAY_PERIOD_TIMES || '17:40-18:30,18:40-19:30,19:40-20:30');
+
+      const times = rawStr
+        .split(/[,，、]/)
+        .map(t => t.trim())
+        .filter(Boolean);
+
+      const fallbackTimes = (dow === 6)
+        ? ['08:00-09:00', '09:10-10:00', '10:10-11:00', '11:10-12:00']
+        : ['17:40-18:30', '18:40-19:30', '19:40-20:30'];
+
+      const list = times.length > 0 ? times : fallbackTimes;
+      return list.map((t, idx) => {
+        const num = String(idx + 1);
+        return {
+          code: num,
+          name: `第${num}節`,
+          time: t
+        };
+      });
+    }
 
     const DEFAULT_LEAVE_OPEN_STR = '2027-02-19 00:00';
 
@@ -271,7 +295,7 @@
       applyLeaveOpenGate(null);
       await loadConfig();
       document.getElementById('btnSendOtp').addEventListener('click', handleSendOtp);
-      document.getElementById('btnVerifyOtp').addEventListener('click', handleVerifyOtp);
+      document.getElementById('btnVerifyOtp').addEventListener('click', () => handleVerifyOtp());
       document.getElementById('pickDate').addEventListener('input', onPickDateChange);
       document.getElementById('pickDate').addEventListener('change', onPickDateChange);
       document.getElementById('btnAddDate').addEventListener('click', handleAddDate);
@@ -300,7 +324,7 @@
     }
 
     async function callGasApi(payload) {
-      if (GAS_API_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+      if (!GAS_API_URL || GAS_API_URL.includes('YOUR_GOOGLE_APPS_SCRIPT')) {
         throw new Error('尚未設定 GAS_API_URL，請先部署 Apps Script 並填入網址。');
       }
       const res = await fetch(GAS_API_URL, {
@@ -319,7 +343,7 @@
 
         document.getElementById('schoolYearBadge').textContent = sysConfig.SCHOOL_YEAR || '東興國中自習系統';
         document.getElementById('cutoffInfoText').textContent =
-          `3. 線上請假截止時間：平日當日 ${sysConfig.LEAVE_CUTOFF_WEEKDAY || '17:30'} 前、週六當日 ${sysConfig.LEAVE_CUTOFF_SATURDAY || '07:50'} 前；超過時間或有疑問請聯絡教務處。`;
+          `3. 線上請假截止時間：平日當日 ${sysConfig.LEAVE_CUTOFF_WEEKDAY || '17:40'} 前、週六當日 ${sysConfig.LEAVE_CUTOFF_SATURDAY || '08:00'} 前；超過時間或有疑問請聯絡教務處。`;
         document.getElementById('officeContactFooter').textContent =
           sysConfig.OFFICE_CONTACT || '家長有疑問或是超過請假截止時間請聯絡教務處。';
         document.getElementById('periodWeekdayHint').textContent =
@@ -341,12 +365,10 @@
     async function handleSendOtp() {
       const btn = document.getElementById('btnSendOtp');
       const msgEl = document.getElementById('otpStatusMsg');
-      const studentClass = document.getElementById('vClass').value.trim();
-      const seatNo = document.getElementById('vSeat').value.trim();
       const email = document.getElementById('vEmail').value.trim();
 
-      if (!studentClass || !seatNo || !email) {
-        alert('請先填寫班級、座號及報名時登記的家長 Email 信箱。');
+      if (!email) {
+        alert('請先填寫報名時登記的家長 Email 信箱。');
         return;
       }
 
@@ -357,8 +379,7 @@
       try {
         const res = await callGasApi({
           action: 'sendOtp',
-          studentClass,
-          seatNo,
+          purpose: 'LEAVE',
           email
         });
         if (res.success) {
@@ -376,15 +397,13 @@
       }
     }
 
-    async function handleVerifyOtp() {
+    async function handleVerifyOtp(targetClass, targetSeat) {
       const btn = document.getElementById('btnVerifyOtp');
-      const studentClass = document.getElementById('vClass').value.trim();
-      const seatNo = document.getElementById('vSeat').value.trim();
       const email = document.getElementById('vEmail').value.trim();
       const otp = document.getElementById('vOtp').value.trim();
 
-      if (!otp) {
-        alert('請輸入信箱收到的 6 位數驗證碼。');
+      if (!email || !otp) {
+        alert('請完整輸入家長 Email 與信箱收到的 6 位數驗證碼。');
         return;
       }
 
@@ -394,8 +413,9 @@
       try {
         const res = await callGasApi({
           action: 'verifyOtpAndGetStudent',
-          studentClass,
-          seatNo,
+          purpose: 'LEAVE',
+          studentClass: targetClass || '',
+          seatNo: targetSeat || '',
           email,
           otp
         });
@@ -405,6 +425,7 @@
         }
 
         verifiedStudent = res.student;
+        updateLeaveChildSwitcher(res.students || [res.student], res.student);
         renderStudentDashboard(res.student, res.existingLeaves || []);
       } catch (err) {
         alert('驗證失敗：' + err.message);
@@ -412,6 +433,33 @@
         btn.disabled = false;
         btn.textContent = '驗證並進入請假系統';
       }
+    }
+
+    function updateLeaveChildSwitcher(students, activeStudent) {
+      const box = document.getElementById('childSwitcherBox');
+      const sel = document.getElementById('studentSwitcher');
+      if (!box || !sel) return;
+      if (Array.isArray(students) && students.length > 1) {
+        sel.innerHTML = students.map(s =>
+          `<option value="${s.studentClass}|${s.seatNo}">${s.studentClass} 班 ${s.seatNo} 號 ${s.studentName}</option>`
+        ).join('');
+        sel.value = `${activeStudent.studentClass}|${activeStudent.seatNo}`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    async function onSwitchLeaveStudent() {
+      const val = document.getElementById('studentSwitcher').value;
+      if (!val) return;
+      const [cls, seat] = val.split('|');
+      selectedLeaveItems = [];
+      renderSelectedDates();
+      document.getElementById('pickDate').value = '';
+      setAddButtonState(false);
+      document.getElementById('dateCheckFeedback').classList.add('hidden');
+      await handleVerifyOtp(cls, seat);
     }
 
     function renderStudentDashboard(st, leaves) {
@@ -423,13 +471,23 @@
         if (st.days[d]) enrolledDays.push(DAY_NAMES[d]);
       }
       document.getElementById('stDays').textContent = enrolledDays.length > 0 ? enrolledDays.join('、') : '無';
-      const wdSeatTxt = st.weekdaySeat && st.weekdaySeat !== '-' ? `（座位：${st.weekdaySeat}）` : '';
-      const satSeatTxt = st.satSeat && st.satSeat !== '-' ? `（座位：${st.satSeat}）` : '';
-      document.getElementById('stRooms').textContent = `平日：${st.weekdayRoom}${wdSeatTxt} ／ 週六：${st.satRoom}${satSeatTxt}`;
 
-      const pickInput = document.getElementById('pickDate');
       const hasWeekday = Boolean(st.days[1] || st.days[2] || st.days[3] || st.days[4] || st.days[5]);
       const hasSat = Boolean(st.days[6]);
+      const wdSeatTxt = st.weekdaySeat && st.weekdaySeat !== '-' ? `（座位：${st.weekdaySeat}）` : '';
+      const satSeatTxt = st.satSeat && st.satSeat !== '-' ? `（座位：${st.satSeat}）` : '';
+
+      const roomParts = [];
+      if (hasWeekday) roomParts.push(`平日：${st.weekdayRoom}${wdSeatTxt}`);
+      if (hasSat) roomParts.push(`週六：${st.satRoom}${satSeatTxt}`);
+      document.getElementById('stRooms').textContent = roomParts.length > 0 ? roomParts.join(' ／ ') : '無';
+
+      const wdHintEl = document.getElementById('periodWeekdayHint');
+      const satHintEl = document.getElementById('periodSaturdayHint');
+      if (wdHintEl) wdHintEl.classList.toggle('hidden', !hasWeekday);
+      if (satHintEl) satHintEl.classList.toggle('hidden', !hasSat);
+
+      const pickInput = document.getElementById('pickDate');
       const wdRange = sysConfig ? parsePeriodRange(sysConfig.STUDY_PERIOD_WEEKDAY) : null;
       const satRange = sysConfig ? parsePeriodRange(sysConfig.STUDY_PERIOD_SATURDAY) : null;
 
@@ -446,7 +504,14 @@
       pickInput.value = '';
       setAddButtonState(false);
 
-      existingLeaveDates = new Set(leaves.map(l => l.date));
+      existingLeavePeriodMap = {};
+      leaves.forEach(l => {
+        if (!existingLeavePeriodMap[l.date]) existingLeavePeriodMap[l.date] = new Set();
+        const codes = Array.isArray(l.periodCodes) && l.periodCodes.length > 0
+          ? l.periodCodes.map(String)
+          : ['1', '2', '3', '4'];
+        codes.forEach(c => existingLeavePeriodMap[l.date].add(c));
+      });
       renderQuickDatesList();
 
       const now = new Date();
@@ -457,21 +522,23 @@
 
       const tbody = document.getElementById('historyLeaveTbody');
       if (leaves.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">尚無請假紀錄</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">尚無請假紀錄</td></tr>';
       } else {
         tbody.innerHTML = leaves.map(l => {
           const dow = new Date(l.date.replace(/-/g, '/') + ' 12:00:00').getDay();
           const cutoff = sysConfig
-            ? (dow === 6 ? (sysConfig.LEAVE_CUTOFF_SATURDAY || '07:50') : (sysConfig.LEAVE_CUTOFF_WEEKDAY || '17:30'))
-            : '17:30';
+            ? (dow === 6 ? (sysConfig.LEAVE_CUTOFF_SATURDAY || '08:00') : (sysConfig.LEAVE_CUTOFF_WEEKDAY || '17:40'))
+            : '17:40';
           const canCancel = (l.date > todayStr) || (l.date === todayStr && nowHHmm <= cutoff);
+          const periodTxt = l.periods || '全時段';
           const actionHtml = canCancel
-            ? `<button type="button" onclick="handleCancelLeave('${l.id}', '${l.date}')" class="px-2.5 py-1 bg-rose-100 hover:bg-rose-600 text-rose-800 hover:text-white text-xs font-bold rounded transition">取消請假</button>`
+            ? `<button type="button" onclick="handleCancelLeave('${l.id}', '${l.date}', '${periodTxt}')" class="px-2.5 py-1 bg-rose-100 hover:bg-rose-600 text-rose-800 hover:text-white text-xs font-bold rounded transition">取消請假</button>`
             : `<span class="text-xs text-slate-400">已逾取消時限</span>`;
           return `
             <tr>
               <td class="py-2.5 px-3 font-medium">${l.date}</td>
               <td class="py-2.5 px-3">${l.dayOfWeek}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 bg-teal-50 text-teal-800 border border-teal-200 rounded text-xs font-semibold">${periodTxt}</span></td>
               <td class="py-2.5 px-3">${l.reason}</td>
               <td class="py-2.5 px-3 text-slate-500">${l.note || '-'}</td>
               <td class="py-2.5 px-3 text-right">${actionHtml}</td>
@@ -549,8 +616,8 @@
       }
       if (dateStr === todayStr && sysConfig) {
         const cutoff = (dow === 6)
-          ? (sysConfig.LEAVE_CUTOFF_SATURDAY || '07:50')
-          : (sysConfig.LEAVE_CUTOFF_WEEKDAY || '17:30');
+          ? (sysConfig.LEAVE_CUTOFF_SATURDAY || '08:00')
+          : (sysConfig.LEAVE_CUTOFF_WEEKDAY || '17:40');
         if (nowHHmm > cutoff) {
           return {
             valid: false,
@@ -559,17 +626,23 @@
         }
       }
 
-      if (existingLeaveDates.has(dateStr)) {
-        return { valid: false, msg: `⚠ ${dateStr} 已經請過假了，無需重複加入。` };
+      const defs = getStudyPeriodDefs(dow);
+      const bookedSet = existingLeavePeriodMap[dateStr] || new Set();
+      const remainingCodes = defs.map(d => d.code).filter(c => !bookedSet.has(c));
+
+      if (remainingCodes.length === 0) {
+        return { valid: false, msg: `⚠ ${dateStr} 所有節次皆已請假，無需重複加入。` };
       }
-      if (selectedLeaveDates.includes(dateStr)) {
-        return { valid: false, msg: `⚠ ${dateStr} 已在下方請假清單中。` };
+      if (selectedLeaveItems.some(item => item.date === dateStr)) {
+        return { valid: false, msg: `⚠ ${dateStr} 已在下方請假清單中，可直接在下方調整節次。` };
       }
 
+      const hintExtra = bookedSet.size > 0 ? `（部分節次已請過假，將自動帶入尚未請假之節次）` : '';
       return {
         valid: true,
         dow: dow,
-        msg: `✔ ${dateStr}（${DAY_NAMES[dow]}）為有效自習日，請點擊「+ 加入此請假日期」。`
+        availableCodes: remainingCodes,
+        msg: `✔ ${dateStr}（${DAY_NAMES[dow]}）為有效自習日${hintExtra}，請點擊「+ 加入此請假日期」。`
       };
     }
 
@@ -594,39 +667,111 @@
         return;
       }
 
-      selectedLeaveDates.push(dateStr);
-      selectedLeaveDates.sort();
+      selectedLeaveItems.push({
+        date: dateStr,
+        dow: check.dow,
+        periods: check.availableCodes.slice()
+      });
+      selectedLeaveItems.sort((a, b) => a.date.localeCompare(b.date));
       renderSelectedDates();
+      renderQuickDatesList();
       setAddButtonState(false);
-      showDateFeedback(`✔ 已將 ${dateStr}（${DAY_NAMES[check.dow]}）加入請假清單。`, false);
+      showDateFeedback(`✔ 已將 ${dateStr}（${DAY_NAMES[check.dow]}）加入下方清單，可依需求調整請假節次。`, false);
     }
 
     function removeSelectedDate(dateStr) {
-      selectedLeaveDates = selectedLeaveDates.filter(d => d !== dateStr);
+      selectedLeaveItems = selectedLeaveItems.filter(item => item.date !== dateStr);
       renderSelectedDates();
+      renderQuickDatesList();
       onPickDateChange();
+    }
+
+    function toggleLeavePeriod(dateStr, code) {
+      const item = selectedLeaveItems.find(x => x.date === dateStr);
+      if (!item) return;
+      const idx = item.periods.indexOf(code);
+      if (idx >= 0) {
+        if (item.periods.length === 1) {
+          alert('每個請假日期至少需保留 1 個請假節次；若整日無需請假，請點擊右側「✕ 移除」。');
+          renderSelectedDates();
+          return;
+        }
+        item.periods.splice(idx, 1);
+      } else {
+        item.periods.push(code);
+        item.periods.sort();
+      }
+      renderSelectedDates();
+    }
+
+    function selectAllPeriodsForDate(dateStr) {
+      const item = selectedLeaveItems.find(x => x.date === dateStr);
+      if (!item) return;
+      const defs = getStudyPeriodDefs(item.dow);
+      const bookedSet = existingLeavePeriodMap[dateStr] || new Set();
+      item.periods = defs.map(d => d.code).filter(c => !bookedSet.has(c));
+      renderSelectedDates();
     }
 
     function renderSelectedDates() {
       const container = document.getElementById('selectedDatesContainer');
-      if (selectedLeaveDates.length === 0) {
+      if (selectedLeaveItems.length === 0) {
         container.innerHTML = '<span class="text-sm text-slate-400">尚未加入任何請假日期</span>';
         return;
       }
-      container.innerHTML = selectedLeaveDates.map(d => {
-        const dow = new Date(d.replace(/-/g, '/') + ' 12:00:00').getDay();
+      container.innerHTML = selectedLeaveItems.map(item => {
+        const defs = getStudyPeriodDefs(item.dow);
+        const bookedSet = existingLeavePeriodMap[item.date] || new Set();
+        const availableDefs = defs.filter(d => !bookedSet.has(d.code));
+        const isAllAvailable = item.periods.length === availableDefs.length;
+
+        const periodCheckboxes = defs.map(d => {
+          const alreadyBooked = bookedSet.has(d.code);
+          const checked = item.periods.includes(d.code);
+          if (alreadyBooked) {
+            return `
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-slate-100 text-slate-400 border border-slate-200 line-through" title="此節次先前已完成請假">
+                ${d.name} (${d.time}) 已請假
+              </span>
+            `;
+          }
+          return `
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer border transition ${
+              checked ? 'bg-teal-50 border-teal-500 text-teal-950 font-bold' : 'bg-white border-slate-200 text-slate-600 hover:border-teal-300'
+            }">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleLeavePeriod('${item.date}', '${d.code}')" class="w-3.5 h-3.5 text-teal-600 rounded" />
+              <span>${d.name} <span class="text-[11px] opacity-80">(${d.time})</span></span>
+            </label>
+          `;
+        }).join('');
+
         return `
-          <span class="inline-flex items-center gap-2 bg-teal-100 text-teal-900 font-semibold text-sm px-3 py-1.5 rounded-full">
-            ${d} (${DAY_NAMES[dow]})
-            <button type="button" onclick="removeSelectedDate('${d}')" class="text-teal-700 hover:text-rose-600 font-bold">✕</button>
-          </span>
+          <div class="bg-white border border-teal-200 rounded-xl p-3 shadow-xs space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-teal-950">${item.date}（${DAY_NAMES[item.dow]}）</span>
+                <span class="text-xs px-2 py-0.5 rounded-full font-bold ${
+                  isAllAvailable && bookedSet.size === 0 ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800'
+                }">
+                  ${isAllAvailable && bookedSet.size === 0 ? '全時段請假' : `已選 ${item.periods.length} 節`}
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${!isAllAvailable ? `<button type="button" onclick="selectAllPeriodsForDate('${item.date}')" class="text-xs px-2 py-0.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 rounded font-semibold">全選該日節次</button>` : ''}
+                <button type="button" onclick="removeSelectedDate('${item.date}')" class="text-xs px-2 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded font-bold">✕ 移除</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-0.5">
+              ${periodCheckboxes}
+            </div>
+          </div>
         `;
       }).join('');
     }
 
     async function handleSubmitLeave() {
-      if (selectedLeaveDates.length === 0) {
-        alert('請先選擇並加入至少一個請假日期。');
+      if (selectedLeaveItems.length === 0) {
+        alert('請先選擇並加入至少一個請假日期與節次。');
         return;
       }
       const reason = document.getElementById('leaveReason').value;
@@ -641,26 +786,37 @@
       btn.textContent = '請假資料送出中...';
 
       try {
+        if (!verifiedStudent) {
+          alert('請先完成家長身分驗證。');
+          return;
+        }
+        const curClass = verifiedStudent.studentClass;
+        const curSeat = verifiedStudent.seatNo;
         const res = await callGasApi({
           action: 'submitLeave',
-          studentClass: document.getElementById('vClass').value.trim(),
-          seatNo: document.getElementById('vSeat').value.trim(),
+          purpose: 'LEAVE',
+          studentClass: curClass,
+          seatNo: curSeat,
           email: document.getElementById('vEmail').value.trim(),
           otp: document.getElementById('vOtp').value.trim(),
-          dates: selectedLeaveDates,
+          leaveItems: selectedLeaveItems.map(item => ({
+            date: item.date,
+            periods: item.periods
+          })),
+          dates: selectedLeaveItems.map(item => item.date),
           reason: reason,
           note: note
         });
         alert(res.message);
         if (res.success) {
-          selectedLeaveDates = [];
+          selectedLeaveItems = [];
           renderSelectedDates();
           document.getElementById('pickDate').value = '';
           setAddButtonState(false);
           document.getElementById('dateCheckFeedback').classList.add('hidden');
           document.getElementById('leaveReason').value = '';
           document.getElementById('leaveNote').value = '';
-          await handleVerifyOtp();
+          await handleVerifyOtp(curClass, curSeat);
         }
       } catch (err) {
         alert('送出失敗：' + err.message);
@@ -742,29 +898,38 @@
       let added = 0;
       checked.forEach(dStr => {
         const chk = validateSingleDate(dStr);
-        if (chk.valid && !selectedLeaveDates.includes(dStr)) {
-          selectedLeaveDates.push(dStr);
+        if (chk.valid && !selectedLeaveItems.some(x => x.date === dStr)) {
+          selectedLeaveItems.push({
+            date: dStr,
+            dow: chk.dow,
+            periods: chk.availableCodes.slice()
+          });
           added++;
         }
       });
-      selectedLeaveDates.sort();
+      selectedLeaveItems.sort((a, b) => a.date.localeCompare(b.date));
       renderSelectedDates();
       clearQuickChecks();
       renderQuickDatesList();
       if (added > 0) {
-        showDateFeedback(`✔ 已批次加入 ${added} 天自習日期至請假清單！`, false);
+        showDateFeedback(`✔ 已批次加入 ${added} 天自習日期至下方清單，可針對個別日期勾選請假節次！`, false);
       }
     }
 
-    async function handleCancelLeave(leaveId, dateStr) {
-      if (!confirm(`確定要取消 ${dateStr} 的請假申請嗎？取消後貴子弟該日將恢復正常自習並同步更新至點名表。`)) {
+    async function handleCancelLeave(leaveId, dateStr, periodsTxt) {
+      const label = periodsTxt ? `【${periodsTxt}】` : '';
+      if (!confirm(`確定要取消 ${dateStr}${label} 的請假申請嗎？取消後貴子弟該時段將恢復正常自習並同步更新至點名表。`)) {
         return;
       }
       try {
+        if (!verifiedStudent) return;
+        const curClass = verifiedStudent.studentClass;
+        const curSeat = verifiedStudent.seatNo;
         const res = await callGasApi({
           action: 'cancelLeave',
-          studentClass: document.getElementById('vClass').value.trim(),
-          seatNo: document.getElementById('vSeat').value.trim(),
+          purpose: 'LEAVE',
+          studentClass: curClass,
+          seatNo: curSeat,
           email: document.getElementById('vEmail').value.trim(),
           otp: document.getElementById('vOtp').value.trim(),
           leaveId: leaveId,
@@ -772,7 +937,7 @@
         });
         alert(res.message);
         if (res.success) {
-          await handleVerifyOtp();
+          await handleVerifyOtp(curClass, curSeat);
         }
       } catch (err) {
         alert('取消請假失敗：' + err.message);

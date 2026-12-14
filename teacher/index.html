@@ -7,6 +7,78 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; background-color: #f1f5f9; }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 7mm;
+      }
+      html, body.printing-slip-modal {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      body.printing-slip-modal > header,
+      body.printing-slip-modal > main {
+        display: none !important;
+      }
+      body.printing-slip-modal #slipPreviewModal {
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      body.printing-slip-modal #slipPreviewModal .modal-no-print {
+        display: none !important;
+      }
+      body.printing-slip-modal #slipPreviewModalBody {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+      }
+      body.printing-slip-modal .a4-page {
+        width: 196mm !important;
+        height: 282mm !important;
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        grid-template-rows: repeat(3, 91.5mm) !important;
+        gap: 3.5mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+      }
+      body.printing-slip-modal .a4-seating-page {
+        width: 196mm !important;
+        min-height: 278mm !important;
+        max-height: 282mm !important;
+        padding: 4mm 5mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+      }
+      body.printing-slip-modal .a4-seating-page.page-break {
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      body.printing-slip-modal .slip-card {
+        min-height: 0 !important;
+        box-shadow: none !important;
+      }
+      body.printing-slip-modal .slip-meta {
+        grid-template-columns: 1fr 1fr !important;
+      }
+    }
   </style>
 </head>
 <body class="text-slate-800">
@@ -125,22 +197,26 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white p-2 rounded-xl shadow-sm border border-slate-200">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2 rounded-xl shadow-sm border border-slate-200">
         <button type="button" onclick="switchTab('rollcall')" id="tabBtn-rollcall"
-          class="tab-btn py-2.5 px-3 rounded-lg font-bold text-sm bg-slate-800 text-white transition">
+          class="tab-btn py-2.5 px-2.5 rounded-lg font-bold text-sm bg-slate-800 text-white transition">
           1. 教室點名與當日請假
         </button>
         <button type="button" onclick="switchTab('violation')" id="tabBtn-violation"
-          class="tab-btn py-2.5 px-3 rounded-lg font-bold text-sm text-slate-700 hover:bg-slate-100 transition">
+          class="tab-btn py-2.5 px-2.5 rounded-lg font-bold text-sm text-slate-700 hover:bg-slate-100 transition">
           2. 違規登記（記點1次）
         </button>
         <button type="button" onclick="switchTab('records')" id="tabBtn-records"
-          class="tab-btn py-2.5 px-3 rounded-lg font-bold text-sm text-slate-700 hover:bg-slate-100 transition">
+          class="tab-btn py-2.5 px-2.5 rounded-lg font-bold text-sm text-slate-700 hover:bg-slate-100 transition">
           3. 查詢違規紀錄
         </button>
         <button type="button" onclick="switchTab('leaves')" id="tabBtn-leaves"
-          class="tab-btn py-2.5 px-3 rounded-lg font-bold text-sm text-slate-700 hover:bg-slate-100 transition">
+          class="tab-btn py-2.5 px-2.5 rounded-lg font-bold text-sm text-slate-700 hover:bg-slate-100 transition">
           4. 當日請假名單總覽
+        </button>
+        <button type="button" onclick="switchTab('seating')" id="tabBtn-seating"
+          class="tab-btn col-span-2 sm:col-span-1 py-2.5 px-2.5 rounded-lg font-bold text-sm text-slate-700 hover:bg-slate-100 transition">
+          5. 紙本公告座位表
         </button>
       </div>
 
@@ -212,6 +288,7 @@
                   <th class="py-2.5 px-3">原班級</th>
                   <th class="py-2.5 px-3">原座號</th>
                   <th class="py-2.5 px-3">姓名</th>
+                  <th class="py-2.5 px-3">家長連絡電話</th>
                   <th class="py-2.5 px-3">累計違規</th>
                   <th class="py-2.5 px-3">當日狀態 / 請假提示</th>
                   <th class="py-2.5 px-3">點名勾選</th>
@@ -219,7 +296,7 @@
                 </tr>
               </thead>
               <tbody id="rollcallTbody" class="divide-y divide-slate-200">
-                <tr><td colspan="8" class="py-6 text-center text-slate-400">請選擇日期與教室後載入名單</td></tr>
+                <tr><td colspan="9" class="py-6 text-center text-slate-400">請選擇日期與教室後載入名單</td></tr>
               </tbody>
             </table>
           </div>
@@ -282,7 +359,18 @@
           </div>
 
           <div class="bg-rose-50 border border-rose-200 p-3.5 rounded-lg text-xs text-rose-800">
-            ⚠ 送出後系統將自動執行：① 登記違規記點 1 次並自動累計該生總點數；② 寄發違規通知信給家長；③ 若累計達 <strong>3 點</strong>，系統將自動標記為<strong>「已達退班門檻（取消自習資格）」</strong>並於通知信中醒目呈現。
+            ⚠ 送出後系統將自動執行：① 登記違規記點 1 次並自動累計該生總點數；② 寄發違規通知信給家長；③ 若累計達 <strong>3 點</strong>，系統將自動標記為<strong>「已達退班門檻（取消自習資格）」</strong>並於通知信中醒目呈現（亦可列印紙本通知單黏貼於學生聯絡簿）。
+          </div>
+
+          <div id="lastVioPrintBanner" class="hidden bg-emerald-50 border border-emerald-300 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="text-sm text-emerald-900">
+              <span class="font-bold">✅ 違規記點已存檔並寄出 Email！</span>
+              <span id="lastVioPrintSummary" class="block sm:inline text-xs text-emerald-800 mt-0.5 sm:mt-0 sm:ml-1"></span>
+            </div>
+            <button type="button" onclick="printLastSubmittedViolation()"
+              class="shrink-0 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition">
+              🖨️ 立即列印本筆聯絡簿通知單
+            </button>
           </div>
 
           <div class="flex justify-end">
@@ -296,14 +384,27 @@
 
       <div id="tab-records" class="tab-panel hidden bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="bg-slate-800 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-bold">違規紀錄與累計點數查詢</h3>
-          <button type="button" onclick="loadViolationHistory()"
-            class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded">
-            重新整理紀錄
-          </button>
+          <div>
+            <h3 class="font-bold">違規紀錄與累計點數查詢（支援批次列印聯絡簿紙本通知單）</h3>
+            <p class="text-xs text-slate-300 mt-0.5">勾選欲列印之紀錄，點擊右側按鈕可開啟全螢幕預覽（支援手機單欄檢視／另存 PDF 及電腦 A4 六宮格一頁 6 張裁切列印）</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="printSelectedViolationSlips()" id="btnPrintSelectedVio"
+              class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded shadow-sm transition">
+              🖨️ 列印聯絡簿通知單（已選 <span id="vioSelectedCount">0</span> 張）
+            </button>
+            <button type="button" onclick="loadViolationHistory()"
+              class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded">
+              重新整理紀錄
+            </button>
+          </div>
         </div>
         <div class="p-6 space-y-4">
           <div class="flex flex-wrap gap-3 items-end bg-slate-50 p-3 rounded-lg border">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">篩選違規日期</label>
+              <input type="date" id="qVioDate" class="px-3 py-1.5 border rounded text-sm bg-white" />
+            </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">篩選班級</label>
               <input type="text" id="qVioClass" placeholder="全部班級" class="px-3 py-1.5 border rounded text-sm w-28" />
@@ -313,8 +414,16 @@
               <input type="number" id="qVioSeat" placeholder="全部" class="px-3 py-1.5 border rounded text-sm w-24" />
             </div>
             <button type="button" onclick="loadViolationHistory()"
-              class="px-4 py-1.5 bg-slate-800 text-white text-sm font-semibold rounded">
+              class="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded">
               查詢
+            </button>
+            <button type="button" onclick="filterTodayViolations()"
+              class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold rounded">
+              只看今日紀錄
+            </button>
+            <button type="button" onclick="clearViolationFilters()"
+              class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-semibold rounded">
+              顯示全部
             </button>
           </div>
 
@@ -322,6 +431,10 @@
             <table class="w-full text-sm text-left border-collapse">
               <thead>
                 <tr class="bg-slate-100 text-slate-700 border-b">
+                  <th class="py-2.5 px-2.5 w-10 text-center">
+                    <input type="checkbox" id="chkAllVio" onchange="toggleAllVioChecks(this.checked)"
+                      title="全選／取消全選" class="w-4 h-4 rounded border-slate-300 text-emerald-600 cursor-pointer" />
+                  </th>
                   <th class="py-2.5 px-3">日期</th>
                   <th class="py-2.5 px-3">教室</th>
                   <th class="py-2.5 px-3">班級座號姓名</th>
@@ -329,10 +442,11 @@
                   <th class="py-2.5 px-3">累計點數</th>
                   <th class="py-2.5 px-3">退班狀態</th>
                   <th class="py-2.5 px-3">輪值人員</th>
+                  <th class="py-2.5 px-2.5 text-center">紙本通知</th>
                 </tr>
               </thead>
               <tbody id="vioHistoryTbody" class="divide-y divide-slate-200">
-                <tr><td colspan="7" class="py-6 text-center text-slate-400">載入中...</td></tr>
+                <tr><td colspan="9" class="py-6 text-center text-slate-400">載入中...</td></tr>
               </tbody>
             </table>
           </div>
@@ -353,14 +467,78 @@
                   <th class="py-2.5 px-3">班級</th>
                   <th class="py-2.5 px-3">座號</th>
                   <th class="py-2.5 px-3">學生姓名</th>
+                  <th class="py-2.5 px-3">家長連絡電話</th>
+                  <th class="py-2.5 px-3">請假節次</th>
                   <th class="py-2.5 px-3">請假事由</th>
                   <th class="py-2.5 px-3">家長備註說明</th>
                 </tr>
               </thead>
               <tbody id="todayLeavesTbody" class="divide-y divide-slate-200">
-                <tr><td colspan="6" class="py-6 text-center text-slate-400">請點擊上方「載入該教室名單」檢視當日請假學生</td></tr>
+                <tr><td colspan="8" class="py-6 text-center text-slate-400">請點擊上方「載入該教室名單」檢視當日請假學生</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- v10-25 升級：5. 紙本公告座位表（一頁一教室 A4 講台座位平面圖 / 教室名冊 / 各班公布欄總表） -->
+      <div id="tab-seating" class="tab-panel hidden bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-sky-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold">🪑 紙本公告座位表（一頁一教室 A4 講台座位平面圖 ／ 教室名冊 ／ 各班總表）</h3>
+            <p class="text-xs text-sky-200 mt-0.5">🔒 已自動隱藏家長電話、Email、違規與繳費資料，可直接列印或另存 PDF 張貼公告</p>
+          </div>
+          <button type="button" onclick="loadSeatingChartData()"
+            class="bg-white/15 hover:bg-white/25 text-white border border-white/30 px-3.5 py-1.5 rounded-lg font-bold text-xs transition">
+            🔄 重新載入最新排座資料
+          </button>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <!-- 統計摘要橫幅 -->
+          <div id="seatingSummaryBanner" class="bg-sky-50 border border-sky-200 rounded-xl p-4 text-sm text-sky-950 flex flex-wrap items-center justify-between gap-3">
+            <div>正在準備座位表資料，請點擊上方「🔄 重新載入最新排座資料」...</div>
+          </div>
+
+          <!-- 列印版型與範圍控制區 -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-5">
+              <label class="block text-xs font-bold text-slate-700 mb-1">1. 選擇紙本公告版型（A4 縱向）</label>
+              <select id="seatPrintLayoutMode" onchange="renderSeatingPreviewOnScreen()"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-semibold text-slate-800">
+                <option value="MAP">🧑‍🏫 教師視角【講桌在下方】（一頁一教室標準公告式）</option>
+                <option value="MAP_COMPACT">📑 教師視角【講桌在下方】（多教室同頁省紙版・每頁3間）</option>
+                <option value="MAP_DETAIL">🪪 教師視角【講桌在下方・詳細座位卡】（含自習座號與星期）</option>
+                <option value="MAP_STUDENT">🎓 學生視角【講桌在上方・詳細座位卡】（張貼教室門口／布告欄）</option>
+                <option value="ROSTER">📋 一頁一教室【教室座位名冊表】（推薦教務處公告欄）</option>
+                <option value="CLASS_ALL">🏫 各班級教室與座位總表（連續總表／教務處查閱）</option>
+                <option value="CLASS_PER_PAGE">📄 一班一頁【各班公布欄通知單】（分發九年級各班導師）</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-4">
+              <label class="block text-xs font-bold text-slate-700 mb-1">2. 選擇列印教室／範圍</label>
+              <select id="seatPrintScopeSelect" onchange="renderSeatingPreviewOnScreen()"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-semibold text-slate-800">
+                <option value="ALL_WEEKDAY">全部平日夜讀教室（一頁一教室）</option>
+                <option value="ALL_SATURDAY">全部週六自習教室（一頁一教室）</option>
+                <option value="ALL_BOTH">平日＋週六全部教室（一頁一教室）</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-3 flex flex-wrap sm:flex-nowrap gap-2">
+              <button type="button" onclick="openSeatingPrintPreview()"
+                class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-lg shadow-sm transition">
+                🖨️ A4 預覽與列印 / PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- 畫面即時預覽容器 -->
+          <div id="seatingOnScreenContainer" class="space-y-6">
+            <div class="p-8 text-center text-slate-400 border border-dashed border-slate-300 rounded-xl">
+              載入排座資料後，此處將即時顯示各教室講台座位平面圖與預覽畫面
+            </div>
           </div>
         </div>
       </div>
@@ -371,11 +549,85 @@
     // =========================================================================
     // 【重要設定】請將下方網址替換為您部署 Google Apps Script 後取得的 Web App URL
     // =========================================================================
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxCyOqlG4QBB6uPxkMpYp2U-HpJeOaflp8z2cO6XyLo5uy8rkyPLyvEDGiaiXAjl-4fSA/exec';
+    const GAS_API_URL = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
 
+    const TEACHER_SESSION_KEY = 'dx_study_teacher_session_v1';
     let sysConfig = null;
     let currentTeacher = null;
+    let activeTabName = 'rollcall';
     let currentRoster = [];
+    let currentViolationList = [];
+    let lastSubmittedViolationRecord = null;
+
+    function saveTeacherSessionState() {
+      if (!currentTeacher) return;
+      try {
+        const state = {
+          teacher: currentTeacher,
+          activeTab: activeTabName || 'rollcall',
+          selDate: document.getElementById('selDate') ? document.getElementById('selDate').value : '',
+          selSessionType: document.getElementById('selSessionType') ? document.getElementById('selSessionType').value : 'WEEKDAY',
+          selClassroom: document.getElementById('selClassroom') ? document.getElementById('selClassroom').value : 'ALL',
+          qVioDate: document.getElementById('qVioDate') ? document.getElementById('qVioDate').value : '',
+          qVioClass: document.getElementById('qVioClass') ? document.getElementById('qVioClass').value : '',
+          qVioSeat: document.getElementById('qVioSeat') ? document.getElementById('qVioSeat').value : ''
+        };
+        sessionStorage.setItem(TEACHER_SESSION_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function clearTeacherSessionState() {
+      try {
+        sessionStorage.removeItem(TEACHER_SESSION_KEY);
+      } catch (e) {}
+    }
+
+    async function restoreTeacherSessionState() {
+      try {
+        const raw = sessionStorage.getItem(TEACHER_SESSION_KEY);
+        if (!raw) return false;
+        const state = JSON.parse(raw);
+        if (!state || !state.teacher || !state.teacher.username) return false;
+
+        currentTeacher = state.teacher;
+        document.getElementById('teacherHomeSection').classList.add('hidden');
+        document.getElementById('loginSection').classList.add('hidden');
+        document.getElementById('teacherBackHomeBox').classList.add('hidden');
+        document.getElementById('dashboardSection').classList.remove('hidden');
+        document.getElementById('teacherWelcome').textContent = `${currentTeacher.name}，您好！`;
+        document.getElementById('teacherAccountInfo').textContent = `輪值帳號：${currentTeacher.username}`;
+
+        if (state.selDate) document.getElementById('selDate').value = state.selDate;
+        if (state.selSessionType) document.getElementById('selSessionType').value = state.selSessionType;
+        updateClassroomDropdown();
+        if (state.selClassroom) {
+          const roomSel = document.getElementById('selClassroom');
+          if (Array.from(roomSel.options).some(o => o.value === state.selClassroom)) {
+            roomSel.value = state.selClassroom;
+          }
+        }
+        if (state.qVioDate !== undefined && document.getElementById('qVioDate')) {
+          document.getElementById('qVioDate').value = state.qVioDate;
+        }
+        if (state.qVioClass !== undefined && document.getElementById('qVioClass')) {
+          document.getElementById('qVioClass').value = state.qVioClass;
+        }
+        if (state.qVioSeat !== undefined && document.getElementById('qVioSeat')) {
+          document.getElementById('qVioSeat').value = state.qVioSeat;
+        }
+
+        const targetTab = state.activeTab || 'rollcall';
+        switchTab(targetTab, true);
+        await loadRosterData();
+        await loadViolationHistory();
+        if (targetTab === 'seating') {
+          await loadSeatingChartData();
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
 
     document.addEventListener('DOMContentLoaded', async () => {
       const today = new Date();
@@ -389,11 +641,14 @@
 
       document.getElementById('loginForm').addEventListener('submit', handleLogin);
       document.getElementById('violationForm').addEventListener('submit', handleSubmitViolation);
+      window.addEventListener('beforeprint', saveTeacherSessionState);
+
       await Promise.all([loadSystemConfig(), loadTeacherDropdown()]);
+      await restoreTeacherSessionState();
     });
 
     async function callGasApi(payload) {
-      if (GAS_API_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+      if (!GAS_API_URL || GAS_API_URL.includes('YOUR_GOOGLE_APPS_SCRIPT')) {
         throw new Error('尚未設定 GAS_API_URL，請先部署 Apps Script 並填入網址。');
       }
       const res = await fetch(GAS_API_URL, {
@@ -425,6 +680,11 @@
         if (data.success) {
           sysConfig = data.config;
           document.getElementById('schoolYearBadge').textContent = sysConfig.SCHOOL_YEAR || '輪值人員專區';
+          const isManualExpel = String(sysConfig.EXPEL_MODE || 'AUTO').trim().toUpperCase() === 'MANUAL';
+          const vioHeader = document.querySelector('#tab-violation h3');
+          if (vioHeader && isManualExpel) {
+            vioHeader.textContent = '違規登記（每次記點 1 點；累計滿 3 點標記「待教務處審核」並通知家長）';
+          }
           updateClassroomDropdown();
         }
       } catch (e) {
@@ -447,6 +707,7 @@
       if (currentTeacher && currentTeacher.defaultRoom && rooms.includes(currentTeacher.defaultRoom)) {
         sel.value = currentTeacher.defaultRoom;
       }
+      saveTeacherSessionState();
     }
 
     async function handleLogin(e) {
@@ -467,22 +728,18 @@
         const res = await callGasApi({ action: 'teacherLogin', username, password });
         if (!res.success) {
           alert(res.message);
-        if (res.success) {
-          const now = new Date();
-          const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
-          const banner = document.getElementById('rollcallSavedBanner');
-          banner.classList.remove('hidden');
-          banner.textContent = `✔ 已於 ${ts} 完成本次教室點名存檔（應到 ${document.getElementById('statTotal').textContent} 人｜到席 ${document.getElementById('statPresent').textContent} 人｜已請假 ${document.getElementById('statLeave').textContent} 人｜遲到 ${document.getElementById('statLate').textContent} 人｜無故缺曠 ${document.getElementById('statAbsent').textContent} 人）`;
-        }
           return;
         }
         currentTeacher = res.teacher;
+        activeTabName = 'rollcall';
+        document.getElementById('teacherHomeSection').classList.add('hidden');
         document.getElementById('loginSection').classList.add('hidden');
         document.getElementById('teacherBackHomeBox').classList.add('hidden');
         document.getElementById('dashboardSection').classList.remove('hidden');
         document.getElementById('teacherWelcome').textContent = `${currentTeacher.name}，您好！`;
         document.getElementById('teacherAccountInfo').textContent = `輪值帳號：${currentTeacher.username}`;
         updateClassroomDropdown();
+        saveTeacherSessionState();
         await loadRosterData();
         await loadViolationHistory();
       } catch (err) {
@@ -500,6 +757,8 @@
     }
 
     function showTeacherPortalHome() {
+      clearTeacherSessionState();
+      currentTeacher = null;
       document.getElementById('loginSection').classList.add('hidden');
       document.getElementById('dashboardSection').classList.add('hidden');
       document.getElementById('teacherBackHomeBox').classList.add('hidden');
@@ -507,6 +766,7 @@
     }
 
     function logoutTeacher() {
+      clearTeacherSessionState();
       currentTeacher = null;
       document.getElementById('dashboardSection').classList.add('hidden');
       document.getElementById('loginSection').classList.add('hidden');
@@ -546,18 +806,26 @@
       }
     }
 
-    function switchTab(tabName) {
+    function switchTab(tabName, skipReload) {
+      activeTabName = tabName;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('tab-' + tabName).classList.remove('hidden');
 
       document.querySelectorAll('.tab-btn').forEach(b => {
-        b.className = 'tab-btn py-2.5 px-3 rounded-lg font-bold text-sm text-slate-700 hover:bg-slate-100 transition';
+        const spanCls = b.id === 'tabBtn-seating' ? 'col-span-2 sm:col-span-1 ' : '';
+        b.className = 'tab-btn ' + spanCls + 'py-2.5 px-2.5 rounded-lg font-bold text-sm text-slate-700 hover:bg-slate-100 transition';
       });
-      document.getElementById('tabBtn-' + tabName).className =
-        'tab-btn py-2.5 px-3 rounded-lg font-bold text-sm bg-slate-800 text-white transition';
+      const activeBtn = document.getElementById('tabBtn-' + tabName);
+      if (activeBtn) {
+        const spanCls = activeBtn.id === 'tabBtn-seating' ? 'col-span-2 sm:col-span-1 ' : '';
+        activeBtn.className = 'tab-btn ' + spanCls + 'py-2.5 px-2.5 rounded-lg font-bold text-sm bg-slate-800 text-white transition';
+      }
 
-      if (tabName === 'records') {
+      saveTeacherSessionState();
+      if (tabName === 'records' && !skipReload) {
         loadViolationHistory();
+      } else if (tabName === 'seating' && !skipReload) {
+        loadSeatingChartData();
       }
     }
 
@@ -565,6 +833,7 @@
       const date = document.getElementById('selDate').value;
       const sessionType = document.getElementById('selSessionType').value;
       const classroom = document.getElementById('selClassroom').value;
+      saveTeacherSessionState();
 
       try {
         const res = await callGasApi({
@@ -578,7 +847,7 @@
           return;
         }
         currentRoster = res.students || [];
-        renderRollcallTable(currentRoster);
+        renderRollcallTable(currentRoster, res.hasSavedAttendance, res.savedAttendanceTime);
         renderTodayLeavesTable(res.todayLeaves || []);
         populateViolationStudentSelect(currentRoster);
       } catch (err) {
@@ -586,34 +855,84 @@
       }
     }
 
-    function renderRollcallTable(students) {
+    function escapeHtmlAttr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatParentContactHtml(parentName, parentPhone) {
+      const pName = escapeHtmlAttr(String(parentName || '').trim());
+      const rawPhone = String(parentPhone || '').trim();
+      if (!rawPhone) {
+        return pName
+          ? `<div class="text-xs text-slate-600">${pName}</div><div class="text-[11px] text-slate-400">未留電話</div>`
+          : `<span class="text-xs text-slate-400">未留電話</span>`;
+      }
+      const phones = rawPhone.split(/[/／,，、;；]+/).map(p => p.trim()).filter(Boolean);
+      const phoneLinks = phones.map(rawPh => {
+        const digitsOnly = rawPh.replace(/[^0-9]/g, '');
+        const ph = /^9\d{8}$/.test(digitsOnly) && !rawPh.startsWith('0')
+          ? '0' + rawPh
+          : rawPh;
+        const dial = ph.replace(/[^0-9+*#]/g, '');
+        const safePh = escapeHtmlAttr(ph);
+        return dial
+          ? `<a href="tel:${dial}" title="點擊直接撥打家長電話" class="inline-flex items-center gap-1 text-indigo-700 hover:text-indigo-900 underline font-mono text-xs font-semibold whitespace-nowrap">📞 ${safePh}</a>`
+          : `<span class="font-mono text-xs text-slate-700 whitespace-nowrap">${safePh}</span>`;
+      }).join('<br>');
+      return `${pName ? `<div class="text-[11px] text-slate-500 leading-tight mb-0.5">${pName}</div>` : ''}<div class="leading-snug">${phoneLinks}</div>`;
+    }
+
+    function renderRollcallTable(students, hasSavedAttendance, savedTime) {
       const tbody = document.getElementById('rollcallTbody');
       const badge = document.getElementById('rosterSummaryBadge');
       const leaveCnt = students.filter(s => s.isOnLeave).length;
-      badge.textContent = `應到 ${students.length} 人 ／ 已請假 ${leaveCnt} 人`;
+      const savedTag = hasSavedAttendance
+        ? ` ｜ ✅ 已存檔${savedTime ? ' (' + savedTime + ')' : ''}`
+        : ' ｜ 尚未存檔';
+      badge.textContent = `應到 ${students.length} 人 ／ 已請假 ${leaveCnt} 人${savedTag}`;
+      badge.className = hasSavedAttendance
+        ? 'text-xs bg-emerald-100 text-emerald-900 font-bold px-3 py-1 rounded-full'
+        : 'text-xs bg-indigo-100 text-indigo-800 font-bold px-3 py-1 rounded-full';
 
       if (students.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">該日期與教室無排定自習學生</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-slate-400">該日期與教室無排定自習學生</td></tr>';
         return;
       }
 
       tbody.innerHTML = students.map((s, idx) => {
-        const defaultStatus = s.isOnLeave ? '已請假' : '到席';
-        const rowBg = s.isOnLeave ? 'bg-teal-50/60' : '';
+        const isPartialLeave = s.isOnLeave && s.isFullDayLeave === false;
+        const defaultStatus = s.savedStatus ? s.savedStatus : (s.isOnLeave ? '已請假' : '到席');
+        const rowBg = s.isOnLeave ? (isPartialLeave ? 'bg-amber-50/60' : 'bg-teal-50/60') : '';
         const ptsBadge = s.violationPoints > 0
           ? `<span class="px-2 py-0.5 bg-amber-100 text-amber-800 font-bold rounded text-xs">${s.violationPoints} 點</span>`
           : `<span class="text-slate-400 text-xs">0 點</span>`;
 
+        const pLabel = s.leavePeriods || '全時段';
         const statusHint = s.isOnLeave
-          ? `<span class="text-teal-700 font-bold text-xs">【家長已請假】${s.leaveReason}</span>`
+          ? (isPartialLeave
+              ? `<div class="text-amber-800 font-bold text-xs">【部分節次請假】${pLabel}</div><div class="text-[11px] text-slate-600">事由：${s.leaveReason}（其餘節次須到席）</div>`
+              : `<div class="text-teal-700 font-bold text-xs">【家長已請假｜${pLabel}】</div><div class="text-[11px] text-slate-600">事由：${s.leaveReason}</div>`)
           : `<span class="text-slate-500 text-xs">正常排定自習</span>`;
+
+        const defaultNote = escapeHtmlAttr(
+          s.savedNote
+            ? s.savedNote
+            : (s.isOnLeave
+                ? (isPartialLeave ? `[${pLabel}] ${s.leaveNote || ''}`.trim() : (s.leaveNote || ''))
+                : '')
+        );
 
         return `
           <tr class="${rowBg}">
             <td class="py-2.5 px-3"><span class="px-2 py-0.5 bg-indigo-100 text-indigo-900 font-bold rounded text-xs">${s.studySeat || "-"}</span></td>
             <td class="py-2.5 px-3 font-medium">${s.studentClass}</td>
             <td class="py-2.5 px-3">${s.seatNo}</td>
-            <td class="py-2.5 px-3 font-bold">${s.studentName}</td>
+            <td class="py-2.5 px-3 font-bold whitespace-nowrap">${s.studentName}</td>
+            <td class="py-2.5 px-3">${formatParentContactHtml(s.parentName, s.parentPhone)}</td>
             <td class="py-2.5 px-3">${ptsBadge}</td>
             <td class="py-2.5 px-3">${statusHint}</td>
             <td class="py-2.5 px-3">
@@ -625,8 +944,8 @@
               </select>
             </td>
             <td class="py-2.5 px-3">
-              <input type="text" id="attNote-${idx}" value="${s.leaveNote || ''}" placeholder="備註..."
-                class="px-2 py-1 border border-slate-200 rounded text-xs w-32" />
+              <input type="text" id="attNote-${idx}" value="${defaultNote}" placeholder="備註..."
+                class="px-2 py-1 border border-slate-200 rounded text-xs w-36" />
             </td>
           </tr>
         `;
@@ -681,6 +1000,12 @@
           records
         });
         alert(res.message);
+        if (res.success) {
+          const badge = document.getElementById('rosterSummaryBadge');
+          const leaveCnt = currentRoster.filter(s => s.isOnLeave).length;
+          badge.textContent = `應到 ${currentRoster.length} 人 ／ 已請假 ${leaveCnt} 人 ｜ ✅ 已存檔${res.savedTime ? ' (' + res.savedTime + ')' : ''}`;
+          badge.className = 'text-xs bg-emerald-100 text-emerald-900 font-bold px-3 py-1 rounded-full';
+        }
       } catch (err) {
         alert('儲存點名失敗：' + err.message);
       } finally {
@@ -694,7 +1019,7 @@
       document.getElementById('leaveCountBadge').textContent = `${leaves.length} 人請假`;
 
       if (leaves.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">該日與所選教室無請假學生</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">該日與所選教室無請假學生</td></tr>';
         return;
       }
 
@@ -703,7 +1028,9 @@
           <td class="py-2.5 px-3 font-medium">${l.classroom} (${l.studySeat || "-"})</td>
           <td class="py-2.5 px-3">${l.studentClass}</td>
           <td class="py-2.5 px-3">${l.seatNo}</td>
-          <td class="py-2.5 px-3 font-bold">${l.studentName}</td>
+          <td class="py-2.5 px-3 font-bold whitespace-nowrap">${l.studentName}</td>
+          <td class="py-2.5 px-3">${formatParentContactHtml(l.parentName, l.parentPhone)}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-xs font-bold ${l.isFullDayLeave === false ? 'bg-amber-100 text-amber-900' : 'bg-teal-100 text-teal-900'}">${l.leavePeriods || '全時段'}</span></td>
           <td class="py-2.5 px-3 text-teal-800 font-semibold">${l.leaveReason}</td>
           <td class="py-2.5 px-3 text-slate-600">${l.leaveNote || '-'}</td>
         </tr>
@@ -753,6 +1080,28 @@
         });
         alert(res.message);
         if (res.success) {
+          const matchedSt = currentRoster.find(s => String(s.studentClass) === String(studentClass) && String(s.seatNo).padStart(2, '0') === String(seatNo).padStart(2, '0'));
+          const sessTypeVal = document.getElementById('selSessionType').value;
+          lastSubmittedViolationRecord = res.record || {
+            date: document.getElementById('selDate').value,
+            sessionType: sessTypeVal === 'SATURDAY' ? '週六自習' : '平日夜讀',
+            classroom: (matchedSt && matchedSt.classroom) ? `${matchedSt.classroom}（座位：${matchedSt.studySeat || '-'}）` : document.getElementById('selClassroom').value,
+            studentClass: studentClass,
+            seatNo: String(seatNo).padStart(2, '0'),
+            studentName: matchedSt ? matchedSt.studentName : '',
+            ruleItem: ruleItem,
+            points: 1,
+            totalPoints: res.newPoints || 1,
+            expelled: res.reachedThreshold ? (res.isExpelled ? '是（已達3點自動退班）' : '是（已達3點待教務處審核）') : '否',
+            note: note,
+            teacher: `${currentTeacher.name}(${currentTeacher.username})`
+          };
+          const banner = document.getElementById('lastVioPrintBanner');
+          const sumEl = document.getElementById('lastVioPrintSummary');
+          if (banner && sumEl) {
+            sumEl.textContent = `對象：${lastSubmittedViolationRecord.studentClass}班 ${lastSubmittedViolationRecord.seatNo}號 ${lastSubmittedViolationRecord.studentName}（累計 ${lastSubmittedViolationRecord.totalPoints} 點）`;
+            banner.classList.remove('hidden');
+          }
           document.getElementById('violationForm').reset();
           await loadRosterData();
           await loadViolationHistory();
@@ -765,44 +1114,1188 @@
       }
     }
 
+    function filterTodayViolations() {
+      const selDate = document.getElementById('selDate').value;
+      const todayStr = selDate || new Date().toISOString().split('T')[0];
+      document.getElementById('qVioDate').value = todayStr;
+      loadViolationHistory();
+    }
+
+    function clearViolationFilters() {
+      document.getElementById('qVioDate').value = '';
+      document.getElementById('qVioClass').value = '';
+      document.getElementById('qVioSeat').value = '';
+      loadViolationHistory();
+    }
+
+    function toggleAllVioChecks(checked) {
+      document.querySelectorAll('.vio-print-chk').forEach(chk => {
+        chk.checked = checked;
+      });
+      updateVioPrintCount();
+    }
+
+    function updateVioPrintCount() {
+      const chks = Array.from(document.querySelectorAll('.vio-print-chk'));
+      const checkedCount = chks.filter(c => c.checked).length;
+      const countEl = document.getElementById('vioSelectedCount');
+      if (countEl) countEl.textContent = checkedCount;
+      const chkAll = document.getElementById('chkAllVio');
+      if (chkAll) {
+        chkAll.checked = chks.length > 0 && checkedCount === chks.length;
+      }
+    }
+
+    function printLastSubmittedViolation() {
+      if (!lastSubmittedViolationRecord) {
+        alert('尚無剛登記的違規紀錄可列印。');
+        return;
+      }
+      printViolationSlips([lastSubmittedViolationRecord]);
+    }
+
+    function printSingleViolationByIdx(idx) {
+      const rec = currentViolationList[idx];
+      if (!rec) return;
+      printViolationSlips([rec]);
+    }
+
+    function printSelectedViolationSlips() {
+      const chks = Array.from(document.querySelectorAll('.vio-print-chk:checked'));
+      if (chks.length === 0) {
+        alert('請先勾選至少 1 筆要列印的違規紀錄（一頁 A4 最多可並列列印 6 張聯絡簿通知單）。');
+        return;
+      }
+      const selected = chks
+        .map(c => currentViolationList[Number(c.dataset.idx)])
+        .filter(Boolean);
+      printViolationSlips(selected);
+    }
+
+    function escapePrintHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let lastPreviewPlainText = '';
+
+    function buildViolationSlipsCoreStyles() {
+      return `
+        @page {
+          size: A4 portrait;
+          margin: 7mm;
+        }
+        * {
+          box-sizing: border-box;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .a4-page {
+          width: 196mm;
+          height: 282mm;
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          grid-template-rows: repeat(3, 91.5mm);
+          gap: 3.5mm;
+          background: #ffffff;
+          margin: 0 auto 18px auto;
+          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+        }
+        .page-break {
+          page-break-after: always;
+          break-after: page;
+        }
+        .slip-card {
+          border: 1.4pt dashed #475569;
+          border-radius: 3mm;
+          padding: 3.2mm 3.8mm;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          position: relative;
+          background: #ffffff;
+          overflow: hidden;
+        }
+        .slip-card-danger { border-color: #be123c; }
+        .slip-cut-hint { font-size: 7pt; color: #64748b; text-align: right; line-height: 1; margin-bottom: 1mm; }
+        .slip-header {
+          background: #1e293b; color: #ffffff; padding: 1.6mm 2.5mm; border-radius: 1.5mm;
+          display: flex; justify-content: space-between; align-items: center; gap: 2mm;
+        }
+        .slip-card-danger .slip-header { background: #9f1239; }
+        .slip-school { font-size: 9.5pt; font-weight: 700; letter-spacing: 0.2pt; }
+        .slip-term { font-size: 7pt; background: rgba(255,255,255,0.2); padding: 0.4mm 1.5mm; border-radius: 1mm; white-space: nowrap; }
+        .slip-meta {
+          display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 2mm; font-size: 8.2pt;
+          line-height: 1.35; border-bottom: 0.7pt solid #cbd5e1; padding-bottom: 1.5mm; margin-top: 1.2mm;
+        }
+        .slip-body {
+          font-size: 8.2pt; line-height: 1.38; margin: 1.2mm 0; flex: 1;
+          display: flex; flex-direction: column; justify-content: center; gap: 1mm;
+        }
+        .slip-rule, .slip-note {
+          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .slip-note { color: #334155; }
+        .slip-points-bar {
+          background: #fef3c7; border: 0.8pt solid #f59e0b; color: #78350f; border-radius: 1.5mm;
+          padding: 1.2mm 2.5mm; font-size: 8.5pt; display: flex; justify-content: space-between; align-items: center;
+        }
+        .slip-points-bar.points-danger { background: #ffe4e6; border-color: #e11d48; color: #881337; }
+        .slip-tip { font-size: 7.2pt; color: #475569; line-height: 1.25; margin-top: 1mm; }
+        .slip-alert { font-size: 7.4pt; font-weight: 700; color: #be123c; line-height: 1.25; margin-top: 1mm; }
+        .slip-sign {
+          border-top: 0.8pt solid #94a3b8; padding-top: 1.8mm; margin-top: 1.2mm;
+          font-size: 8.5pt; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
+        }
+        @media screen and (max-width: 819px) {
+          .a4-page {
+            width: 100%;
+            height: auto;
+            grid-template-columns: 1fr;
+            grid-template-rows: auto;
+            gap: 12px;
+            background: transparent;
+            box-shadow: none;
+          }
+          .slip-card {
+            min-height: 68mm;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+          }
+          .slip-meta {
+            grid-template-columns: 1fr;
+          }
+        }
+      `;
+    }
+
+    function copyPreviewPlainText() {
+      if (!lastPreviewPlainText) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastPreviewPlainText).then(() => {
+          alert('✅ 已複製通知單文字內容！可直接貼上至 LINE 傳送給導師或行政人員。');
+        }).catch(() => {
+          fallbackCopyText(lastPreviewPlainText);
+        });
+      } else {
+        fallbackCopyText(lastPreviewPlainText);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        alert('✅ 已複製通知單文字內容！可直接貼上至 LINE 傳送。');
+      } catch (e) {
+        alert('複製失敗，請手動選取畫面文字複製。');
+      }
+      ta.remove();
+    }
+
+    function closeSlipPreviewModal() {
+      const modal = document.getElementById('slipPreviewModal');
+      if (modal) modal.remove();
+      document.body.classList.remove('printing-slip-modal');
+    }
+
+    function printViolationSlips(records) {
+      if (!Array.isArray(records) || records.length === 0) return;
+      const schoolYear = (sysConfig && sysConfig.SCHOOL_YEAR) ? sysConfig.SCHOOL_YEAR : '九年級晚間暨週六自習';
+
+      lastPreviewPlainText = records.map((r, i) => {
+        const totalPts = Number(r.totalPoints) || 1;
+        return `【東興國中自習違規記點通知單 ${records.length > 1 ? `(${i + 1}/${records.length})` : ''}】\n` +
+          `班級座號：${r.studentClass}班 ${r.seatNo}號 ${r.studentName}\n` +
+          `違規日期：${r.date}（${r.sessionType || '夜讀'}）\n` +
+          `自習教室：${r.classroom || '-'}\n` +
+          `違反公約：${r.ruleItem}${r.note ? `（${r.note}）` : ''}\n` +
+          `本次記點：${r.points || 1} 點｜累計總點數：【 ${totalPts} 點 】\n` +
+          `登記人員：${r.teacher || '-'}`;
+      }).join('\n------------------------------\n');
+
+      const pages = [];
+      for (let i = 0; i < records.length; i += 6) {
+        pages.push(records.slice(i, i + 6));
+      }
+
+      const pagesHtml = pages.map((pageRecords, pIdx) => {
+        const cardsHtml = pageRecords.map(r => {
+          const totalPts = Number(r.totalPoints) || 1;
+          const isReached3 = totalPts >= 3;
+          const expStr = String(r.expelled || '');
+          const isPending = expStr.includes('待教務處審核');
+          const statusAlertHtml = isReached3
+            ? `<div class="slip-alert">${isPending ? '⚠️ 累計已達 3 點門檻，已移送教務處審核與約談處置。' : '⚠️ 累計已達 3 點退班門檻，依規定取消自習資格（不予退費）。'}</div>`
+            : `<div class="slip-tip">※ 提醒：違規記點累計滿 3 點將取消自習資格，請家長協助叮嚀遵守秩序。</div>`;
+
+          return `
+            <div class="slip-card ${isReached3 ? 'slip-card-danger' : ''}">
+              <div class="slip-cut-hint">✂ 請沿虛線裁切並黏貼於聯絡簿</div>
+              <div class="slip-header">
+                <span class="slip-school">新竹縣立東興國中｜自習違規記點通知單</span>
+                <span class="slip-term">${escapePrintHtml(schoolYear)}</span>
+              </div>
+              <div class="slip-meta">
+                <div><strong>班級座號：</strong>${escapePrintHtml(r.studentClass)}班 ${escapePrintHtml(r.seatNo)}號 <strong>${escapePrintHtml(r.studentName)}</strong></div>
+                <div><strong>違規日期：</strong>${escapePrintHtml(r.date)}（${escapePrintHtml(r.sessionType || '夜讀')}）</div>
+                <div><strong>自習教室：</strong>${escapePrintHtml(r.classroom || '-')}</div>
+                <div><strong>登記人員：</strong>${escapePrintHtml(r.teacher || '-')}</div>
+              </div>
+              <div class="slip-body">
+                <div class="slip-rule"><strong>違反公約：</strong>${escapePrintHtml(r.ruleItem)}</div>
+                <div class="slip-note"><strong>補充說明：</strong>${escapePrintHtml(r.note || '無')}</div>
+              </div>
+              <div class="slip-points-bar ${isReached3 ? 'points-danger' : ''}">
+                <span>本次記點：<strong>${escapePrintHtml(r.points || 1)} 點</strong></span>
+                <span>本學期累計總點數：<strong>【 ${totalPts} 點 】</strong></span>
+              </div>
+              ${statusAlertHtml}
+              <div class="slip-sign">
+                <span>家長閱後簽章：___________________</span>
+                <span>日期：____月____日</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `<div class="a4-page ${pIdx < pages.length - 1 ? 'page-break' : ''}">${cardsHtml}</div>`;
+      }).join('');
+
+      const isLineBrowser = /Line/i.test(navigator.userAgent || '');
+      const lineHintHtml = isLineBrowser
+        ? `<div style="background:#fef3c7;color:#78350f;padding:8px 14px;font-size:12px;border-bottom:1px solid #f59e0b;line-height:1.45;">
+             💡 <strong>目前為 LINE 內建瀏覽器</strong>：可直接滑動核對或點「📋 複製文字」傳送；若需匯出 PDF，請點右上角「<strong>⋮</strong>」→「<strong>以預設瀏覽器開啟</strong>」再按列印。
+           </div>`
+        : '';
+
+      // 先儲存目前登入與頁籤狀態，並直接在原頁面開啟全螢幕預覽層
+      saveTeacherSessionState();
+      closeSlipPreviewModal();
+      document.body.classList.add('printing-slip-modal');
+      const modal = document.createElement('div');
+      modal.id = 'slipPreviewModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#cbd5e1;overflow-y:auto;display:flex;flex-direction:column;';
+      modal.innerHTML = `
+        <style>${buildViolationSlipsCoreStyles()}</style>
+        <div class="modal-no-print" style="position:sticky;top:0;z-index:20;background:#0f172a;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,0.25);">
+          <div>
+            <div style="font-weight:700;font-size:15px;">📄 聯絡簿通知單預覽（共 ${records.length} 張／A4 六宮格共 ${pages.length} 頁）</div>
+            <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">📱 手機可單欄檢視或存成 A4 PDF；💻 電腦直接印出沿虛線裁切</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" onclick="window.print()" style="background:#10b981;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">🖨️ 列印 / 另存 PDF</button>
+            <button type="button" onclick="copyPreviewPlainText()" style="background:#3b82f6;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">📋 複製文字</button>
+            <button type="button" onclick="closeSlipPreviewModal()" style="background:#475569;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">✕ 返回系統</button>
+          </div>
+        </div>
+        <div class="modal-no-print">${lineHintHtml}</div>
+        <div id="slipPreviewModalBody" style="padding:14px;">${pagesHtml}</div>
+      `;
+      document.body.appendChild(modal);
+
+      // 電腦大螢幕自動跳出列印視窗，手機則保留全螢幕預覽供老師檢視或自行點選列印
+      if (window.innerWidth >= 820) {
+        setTimeout(() => {
+          try {
+            window.focus();
+            window.print();
+          } catch (e) {}
+        }, 250);
+      }
+    }
+
     async function loadViolationHistory() {
+      const date = document.getElementById('qVioDate') ? document.getElementById('qVioDate').value.trim() : '';
       const studentClass = document.getElementById('qVioClass').value.trim();
       const seatNo = document.getElementById('qVioSeat').value.trim();
+      saveTeacherSessionState();
       const tbody = document.getElementById('vioHistoryTbody');
+      const chkAll = document.getElementById('chkAllVio');
+      if (chkAll) chkAll.checked = false;
 
       try {
         const res = await callGasApi({
           action: 'getViolationRecords',
+          date,
           studentClass,
           seatNo
         });
         if (!res.success) return;
         const list = res.records || [];
+        currentViolationList = list;
         if (list.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">查無違規紀錄</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-slate-400">查無違規紀錄</td></tr>';
+          updateVioPrintCount();
           return;
         }
-        tbody.innerHTML = list.map(r => {
-          const isExpelled = String(r.expelled).includes('是');
-          const badge = isExpelled
-            ? `<span class="px-2 py-0.5 bg-rose-600 text-white font-bold rounded text-xs">已達3點退班</span>`
-            : `<span class="px-2 py-0.5 bg-amber-100 text-amber-800 font-semibold rounded text-xs">累計 ${r.totalPoints} 點</span>`;
+        tbody.innerHTML = list.map((r, idx) => {
+          const expStr = String(r.expelled || '');
+          const isAutoExpelled = expStr.includes('自動退班') || expStr === '是（已達3點退班門檻）';
+          const isPendingReview = expStr.includes('待教務處審核');
+          const badge = isAutoExpelled
+            ? `<span class="px-2 py-0.5 bg-rose-600 text-white font-bold rounded text-xs">已達3點自動退班</span>`
+            : (isPendingReview
+                ? `<span class="px-2 py-0.5 bg-amber-500 text-white font-bold rounded text-xs">達3點待教務處審核</span>`
+                : `<span class="px-2 py-0.5 bg-amber-100 text-amber-800 font-semibold rounded text-xs">累計 ${r.totalPoints} 點</span>`);
           return `
-            <tr class="${isExpelled ? 'bg-rose-50/70' : ''}">
-              <td class="py-2.5 px-3">${r.date}</td>
+            <tr class="${isAutoExpelled ? 'bg-rose-50/70' : (isPendingReview ? 'bg-amber-50/70' : '')}">
+              <td class="py-2.5 px-2.5 text-center">
+                <input type="checkbox" class="vio-print-chk w-4 h-4 rounded border-slate-300 text-emerald-600 cursor-pointer"
+                  data-idx="${idx}" onchange="updateVioPrintCount()" />
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${r.date}</td>
               <td class="py-2.5 px-3 text-xs">${r.classroom}</td>
-              <td class="py-2.5 px-3 font-bold">${r.studentClass}班 ${r.seatNo}號 ${r.studentName}</td>
+              <td class="py-2.5 px-3 font-bold whitespace-nowrap">${r.studentClass}班 ${r.seatNo}號 ${r.studentName}</td>
               <td class="py-2.5 px-3 text-xs">${r.ruleItem}${r.note ? '（' + r.note + '）' : ''}</td>
-              <td class="py-2.5 px-3 font-bold text-rose-700">${r.totalPoints} 點</td>
+              <td class="py-2.5 px-3 font-bold text-rose-700 whitespace-nowrap">${r.totalPoints} 點</td>
               <td class="py-2.5 px-3">${badge}</td>
               <td class="py-2.5 px-3 text-xs text-slate-500">${r.teacher}</td>
+              <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
+                <button type="button" onclick="printSingleViolationByIdx(${idx})"
+                  class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold rounded transition"
+                  title="列印此筆聯絡簿紙本通知單">
+                  🖨️ 列印
+                </button>
+              </td>
             </tr>
           `;
         }).join('');
+        updateVioPrintCount();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-rose-500">載入失敗：${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-rose-500">載入失敗：${err.message}</td></tr>`;
       }
     }
+
+    // =========================================================================
+    // 【v10-25 升級】紙本公告座位表（經典 6 欄講桌在下方教室平面圖 / 多教室同頁省紙版 / 詳細座位卡 / 名冊 / 各班總表）
+    // =========================================================================
+    let cachedSeatingData = null;
+
+    async function loadSeatingChartData() {
+      const banner = document.getElementById('seatingSummaryBanner');
+      if (banner) {
+        banner.innerHTML = '<div class="text-sky-800 font-semibold">⏳ 正在從試算表讀取最新教室與座位分配資料...</div>';
+      }
+      try {
+        const res = await callGasApi({ action: 'getSeatingChartData' });
+        if (!res.success) {
+          if (banner) banner.innerHTML = `<div class="text-rose-700 font-bold">❌ 載入失敗：${escapePrintHtml(res.message || '未知錯誤')}</div>`;
+          return;
+        }
+        cachedSeatingData = res;
+        populateSeatingScopeOptions(res);
+        renderSeatingPreviewOnScreen();
+      } catch (err) {
+        if (banner) banner.innerHTML = `<div class="text-rose-700 font-bold">❌ 連線錯誤：${escapePrintHtml(err.message)}</div>`;
+      }
+    }
+
+    function populateSeatingScopeOptions(ds) {
+      const sel = document.getElementById('seatPrintScopeSelect');
+      if (!sel) return;
+      const prevVal = sel.value;
+      const wdRooms = ds.weekdayRooms || [];
+      const satRooms = ds.saturdayRooms || [];
+
+      const opts = [
+        `<option value="ALL_WEEKDAY">全部平日夜讀教室（共 ${wdRooms.length} 間）</option>`,
+        `<option value="ALL_SATURDAY">全部週六自習教室（共 ${satRooms.length} 間）</option>`,
+        `<option value="ALL_BOTH">平日＋週六全部教室（共 ${wdRooms.length + satRooms.length} 間）</option>`
+      ];
+
+      wdRooms.forEach((r, idx) => {
+        opts.push(`<option value="WD_${idx}">僅列印平日：${escapePrintHtml(r.name)}（${r.assignedCount}/${r.capacity}人）</option>`);
+      });
+      satRooms.forEach((r, idx) => {
+        opts.push(`<option value="SAT_${idx}">僅列印週六：${escapePrintHtml(r.name)}（${r.assignedCount}/${r.capacity}人）</option>`);
+      });
+
+      sel.innerHTML = opts.join('');
+      if (Array.from(sel.options).some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      }
+    }
+
+    function getSelectedSeatingRooms() {
+      if (!cachedSeatingData) return [];
+      const scope = (document.getElementById('seatPrintScopeSelect')?.value || 'ALL_WEEKDAY');
+      const wdRooms = cachedSeatingData.weekdayRooms || [];
+      const satRooms = cachedSeatingData.saturdayRooms || [];
+
+      if (scope === 'ALL_WEEKDAY') return wdRooms;
+      if (scope === 'ALL_SATURDAY') return satRooms;
+      if (scope === 'ALL_BOTH') return [...wdRooms, ...satRooms];
+      if (scope.startsWith('WD_')) {
+        const idx = parseInt(scope.slice(3), 10);
+        return wdRooms[idx] ? [wdRooms[idx]] : [];
+      }
+      if (scope.startsWith('SAT_')) {
+        const idx = parseInt(scope.slice(4), 10);
+        return satRooms[idx] ? [satRooms[idx]] : [];
+      }
+      return wdRooms;
+    }
+
+    /**
+     * 將教室 1..capacity 座位轉為經典 6 欄講桌在下方之視覺二維矩陣
+     * - 最前排（第 1～6 號）位於最下方緊鄰「講桌」；最後排位於最上方並由中央欄位向兩側填入（如 27 人時最後排 3 人置於第 2、3、4 欄，空位無框線留白）
+     */
+    function buildClassroomVisualMatrix(room) {
+      const cols = 6;
+      const slots = room.slots || [];
+      const cap = Math.max(room.capacity || slots.length || 30, 1);
+      const rows = Math.max(1, Math.ceil(cap / cols));
+      const matrix = Array.from({ length: rows }, () => Array(cols).fill(null));
+      const backRowColOrder = [1, 2, 3, 4, 0, 5];
+
+      for (let s = 1; s <= cap; s++) {
+        const slot = slots[s - 1];
+        if (!slot || !slot.isOccupied) continue;
+        const seatRow = Math.floor((s - 1) / cols);
+        const visualRow = rows - 1 - seatRow;
+        const idxInRow = (s - 1) % cols;
+        const visualCol = (seatRow === rows - 1) ? backRowColOrder[idxInRow] : idxInRow;
+        const clsStr = String(slot.studentClass || '').trim();
+        const seatStr = String(slot.seatNo || '').padStart(2, '0');
+        const nameStr = String(slot.studentName || '').trim();
+        matrix[visualRow][visualCol] = {
+          label: `${clsStr}${seatStr}${nameStr}`,
+          slot: slot
+        };
+      }
+      return matrix;
+    }
+
+    function buildSeatingPrintCoreStyles() {
+      return `
+        .a4-seating-page {
+          width: 196mm;
+          min-height: 278mm;
+          background: #ffffff;
+          margin: 0 auto 18px auto;
+          padding: 9mm 9mm;
+          box-shadow: 0 4px 18px rgba(15, 23, 42, 0.16);
+          border-radius: 6px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          box-sizing: border-box;
+          font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+          color: #000000;
+        }
+        .classic-room-block {
+          width: 100%;
+          box-sizing: border-box;
+        }
+        .classic-room-title-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          margin-bottom: 5px;
+        }
+        .classic-room-title {
+          font-size: 16px;
+          font-weight: 700;
+          color: #000000;
+          letter-spacing: 0.3px;
+        }
+        .classic-room-meta {
+          font-size: 11px;
+          color: #475569;
+          font-weight: 600;
+        }
+        .classic-seat-table {
+          width: 100%;
+          border-collapse: collapse;
+          table-layout: fixed;
+        }
+        .classic-seat-table td {
+          height: 34px;
+          text-align: center;
+          vertical-align: middle;
+          font-size: 14px;
+          font-weight: 600;
+          color: #000000;
+          padding: 3px 2px;
+          white-space: nowrap;
+          overflow: hidden;
+        }
+        .classic-seat-table td.seat-occupied {
+          border: 1px solid #000000;
+          background: #ffffff;
+        }
+        .classic-seat-table td.seat-vacant {
+          border: none;
+          background: transparent;
+        }
+        .classic-podium-row {
+          display: grid;
+          grid-template-columns: repeat(6, 1fr);
+          margin-top: 5px;
+        }
+        .classic-podium-label {
+          grid-column: 2 / 4;
+          text-align: center;
+          font-size: 14.5px;
+          font-weight: 700;
+          color: #000000;
+          letter-spacing: 2px;
+        }
+        .seat-page-header {
+          text-align: center;
+          border-bottom: 2px solid #0f172a;
+          padding-bottom: 5px;
+          margin-bottom: 6px;
+        }
+        .seat-page-school {
+          font-size: 16px;
+          font-weight: 800;
+          letter-spacing: 0.5px;
+          color: #0f172a;
+        }
+        .seat-page-sub {
+          margin-top: 4px;
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 12px;
+          font-size: 12px;
+          font-weight: 700;
+          color: #1e3a5f;
+          background: #f1f5f9;
+          padding: 4px 10px;
+          border-radius: 4px;
+        }
+        .podium-banner {
+          margin: 6px auto 4px auto;
+          width: 62%;
+          text-align: center;
+          background: #1e293b;
+          color: #ffffff;
+          font-size: 13px;
+          font-weight: 800;
+          letter-spacing: 4px;
+          padding: 5px 12px;
+          border-radius: 6px;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .seat-map-grid {
+          display: grid;
+          grid-template-columns: repeat(6, 1fr);
+          gap: 5px;
+          flex: 1;
+          align-content: stretch;
+        }
+        .seat-desk-box {
+          border: 1.5px solid #334155;
+          border-radius: 6px;
+          padding: 4px 3px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          background: #ffffff;
+          min-height: 36mm;
+          box-sizing: border-box;
+        }
+        .seat-desk-box.desk-empty {
+          border: 1px dashed #cbd5e1;
+          background: transparent;
+          color: transparent;
+        }
+        .desk-no-badge {
+          display: inline-block;
+          background: #0f766e;
+          color: #ffffff;
+          font-size: 11px;
+          font-weight: 800;
+          padding: 1px 8px;
+          border-radius: 999px;
+          margin-bottom: 3px;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .desk-no-badge.sat-badge {
+          background: #3730a3;
+        }
+        .desk-class-seat {
+          font-size: 11px;
+          font-weight: 700;
+          color: #334155;
+          line-height: 1.2;
+        }
+        .desk-student-name {
+          font-size: 16px;
+          font-weight: 900;
+          color: #0f172a;
+          margin: 2px 0;
+          line-height: 1.2;
+          letter-spacing: 0.5px;
+        }
+        .desk-days-pill {
+          font-size: 10px;
+          font-weight: 700;
+          color: #0369a1;
+          background: #e0f2fe;
+          padding: 1px 6px;
+          border-radius: 4px;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .seat-roster-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 11.5px;
+        }
+        .seat-roster-table th {
+          background: #0f172a;
+          color: #ffffff;
+          padding: 5px 6px;
+          border: 1px solid #334155;
+          font-weight: 700;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .seat-roster-table td {
+          border: 1px solid #94a3b8;
+          padding: 4px 6px;
+          text-align: center;
+        }
+        .seat-roster-table tr:nth-child(even) td {
+          background: #f8fafc;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .seat-page-footer {
+          margin-top: 8px;
+          padding-top: 4px;
+          border-top: 1px solid #cbd5e1;
+          display: flex;
+          justify-content: space-between;
+          font-size: 10.5px;
+          color: #475569;
+          font-weight: 600;
+        }
+        @media (max-width: 780px) {
+          .a4-seating-page {
+            width: 100%;
+            min-height: auto;
+            padding: 12px;
+          }
+          .classic-seat-table td {
+            font-size: 11.5px;
+            height: 30px;
+          }
+        }
+      `;
+    }
+
+    function renderClassicRoomGridHtml(room, cellHeightPx) {
+      const matrix = buildClassroomVisualMatrix(room);
+      const tdHeight = cellHeightPx || 36;
+      const rowsHtml = matrix.map(row => {
+        const tds = row.map(cell => {
+          if (!cell) {
+            return `<td class="seat-vacant" style="height:${tdHeight}px;"></td>`;
+          }
+          return `<td class="seat-occupied" style="height:${tdHeight}px;">${escapePrintHtml(cell.label)}</td>`;
+        }).join('');
+        return `<tr>${tds}</tr>`;
+      }).join('');
+
+      return `
+        <div class="classic-room-block">
+          <div class="classic-room-title-row">
+            <div class="classic-room-title">${escapePrintHtml(room.name)}（${room.assignedCount}人）</div>
+            <div class="classic-room-meta">${escapePrintHtml(room.sessionLabel)}｜${escapePrintHtml(room.periodText || '')}</div>
+          </div>
+          <table class="classic-seat-table">
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div class="classic-podium-row">
+            <div class="classic-podium-label">講桌</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSeatingPagesHtml(ds, layoutMode) {
+      const schoolYear = ds.schoolYear || '115學年度第2學期';
+      const generatedAt = ds.generatedAt || '';
+
+      if (layoutMode === 'MAP' || layoutMode === 'MAP_COMPACT' || layoutMode === 'MAP_DETAIL' || layoutMode === 'MAP_STUDENT' || layoutMode === 'ROSTER') {
+        const rooms = getSelectedSeatingRooms();
+        if (rooms.length === 0) {
+          return '<div class="p-8 text-center text-slate-500">目前所選範圍尚無教室設定資料。</div>';
+        }
+
+        // 1. 經典講桌在下方標準公告版（一頁一教室）
+        if (layoutMode === 'MAP') {
+          return rooms.map((room, rIdx) => {
+            const pageBreakCls = rIdx < rooms.length - 1 ? 'page-break' : '';
+            return `
+              <div class="a4-seating-page ${pageBreakCls}">
+                <div>
+                  <div style="text-align:center;font-size:15px;font-weight:800;color:#0f172a;margin-bottom:12px;padding-bottom:6px;border-bottom:1.5px solid #000000;">
+                    新竹縣立東興國民中學 ${escapePrintHtml(schoolYear)} 九年級自習座位公告表
+                  </div>
+                  ${renderClassicRoomGridHtml(room, 44)}
+                </div>
+                <div class="seat-page-footer">
+                  <span>※ 請同學依自習座位入座，勿擅自更換座位（第 ${rIdx + 1} / ${rooms.length} 頁）</span>
+                  <span>教務處製表｜更新：${escapePrintHtml(generatedAt)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 2. 多教室連續講台座位圖（講桌在下方・省紙同頁公告版，每頁 A4 容納 3 間教室）
+        if (layoutMode === 'MAP_COMPACT') {
+          const perPage = 3;
+          const chunks = [];
+          for (let i = 0; i < rooms.length; i += perPage) {
+            chunks.push(rooms.slice(i, i + perPage));
+          }
+          return chunks.map((chunk, pIdx) => {
+            const pageBreakCls = pIdx < chunks.length - 1 ? 'page-break' : '';
+            const blocksHtml = chunk.map(room => `
+              <div style="margin-bottom:16px;">
+                ${renderClassicRoomGridHtml(room, 28)}
+              </div>
+            `).join('');
+            return `
+              <div class="a4-seating-page ${pageBreakCls}">
+                <div>
+                  <div style="text-align:center;font-size:14.5px;font-weight:800;color:#0f172a;margin-bottom:10px;padding-bottom:5px;border-bottom:1.5px solid #000000;">
+                    新竹縣立東興國民中學 ${escapePrintHtml(schoolYear)} 九年級自習教室座位公告表
+                  </div>
+                  ${blocksHtml}
+                </div>
+                <div class="seat-page-footer">
+                  <span>※ 教務處／教室門口公告專用（第 ${pIdx + 1} / ${chunks.length} 頁）</span>
+                  <span>教務處製表｜更新：${escapePrintHtml(generatedAt)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 3. 詳細座位卡（含自習座號與參加星期，講桌同樣置於下方）
+        if (layoutMode === 'MAP_DETAIL') {
+          return rooms.map((room, rIdx) => {
+            const isSat = room.sessionType === 'SATURDAY';
+            const pageBreakCls = rIdx < rooms.length - 1 ? 'page-break' : '';
+            const matrix = buildClassroomVisualMatrix(room);
+            const rowsCount = matrix.length;
+            const boxMinHeight = rowsCount <= 5 ? '35mm' : (rowsCount === 6 ? '28mm' : '23mm');
+
+            const desksHtml = matrix.flat().map(cell => {
+              if (!cell) {
+                return `<div class="seat-desk-box desk-empty" style="min-height:${boxMinHeight};"></div>`;
+              }
+              const s = cell.slot;
+              return `
+                <div class="seat-desk-box" style="min-height:${boxMinHeight};">
+                  <span class="desk-no-badge ${isSat ? 'sat-badge' : ''}">${escapePrintHtml(s.displaySeat)}</span>
+                  <div class="desk-class-seat">${escapePrintHtml(s.studentClass)}班 ${escapePrintHtml(s.seatNo)}號</div>
+                  <div class="desk-student-name">${escapePrintHtml(s.studentName)}</div>
+                  <div class="desk-days-pill">${isSat ? '週六上午' : '週' + escapePrintHtml(s.daysShort)}</div>
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <div class="a4-seating-page ${pageBreakCls}">
+                <div>
+                  <div class="seat-page-header">
+                    <div class="seat-page-school">新竹縣立東興國民中學 ${escapePrintHtml(schoolYear)} 九年級自習座位平面圖</div>
+                    <div class="seat-page-sub">
+                      <span>📍 自習教室：<strong>${escapePrintHtml(room.name)}</strong></span>
+                      <span>🕒 時段：${escapePrintHtml(room.sessionLabel)}（${escapePrintHtml(room.periodText || '')}）</span>
+                      <span>👥 排定人數：${room.assignedCount} / ${room.capacity} 人</span>
+                    </div>
+                  </div>
+                  <div class="seat-map-grid">
+                    ${desksHtml}
+                  </div>
+                  <div class="podium-banner">【 講 桌 ／ 黑 板 方 向 】</div>
+                </div>
+                <div class="seat-page-footer">
+                  <span>※ 請同學依自習座位號入座，勿擅自更換座位（第 ${rIdx + 1} / ${rooms.length} 頁）</span>
+                  <span>教務處製表｜更新：${escapePrintHtml(generatedAt)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 3B. 學生視角【講桌在上方・詳細座位卡】（面對黑板時 01 號在右上角，每排由右往左排列，適合張貼教室門口／布告欄）
+        if (layoutMode === 'MAP_STUDENT') {
+          return rooms.map((room, rIdx) => {
+            const isSat = room.sessionType === 'SATURDAY';
+            const pageBreakCls = rIdx < rooms.length - 1 ? 'page-break' : '';
+            const slots = room.slots || [];
+            const colsCount = slots.length > 36 ? 7 : 6;
+            const rowsCount = Math.ceil(Math.max(slots.length, 1) / colsCount);
+            const boxMinHeight = rowsCount <= 5 ? '35mm' : (rowsCount === 6 ? '28mm' : '23mm');
+
+            const studentOrderedSlots = [];
+            for (let r = 0; r < rowsCount; r++) {
+              const rowSlice = [];
+              for (let c = 0; c < colsCount; c++) {
+                rowSlice.push(slots[r * colsCount + c] || null);
+              }
+              rowSlice.reverse();
+              studentOrderedSlots.push(...rowSlice);
+            }
+
+            const desksHtml = studentOrderedSlots.map(s => {
+              if (!s) {
+                return `<div class="seat-desk-box desk-empty" style="min-height:${boxMinHeight};border:none;"></div>`;
+              }
+              if (!s.isOccupied) {
+                return `
+                  <div class="seat-desk-box desk-empty" style="min-height:${boxMinHeight};border-style:dashed;color:#94a3b8;">
+                    <span class="desk-no-badge" style="background:#cbd5e1;color:#475569;">${escapePrintHtml(s.displaySeat)}</span>
+                    <div style="font-size:11px;margin-top:4px;">（空位）</div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="seat-desk-box" style="min-height:${boxMinHeight};">
+                  <span class="desk-no-badge ${isSat ? 'sat-badge' : ''}">${escapePrintHtml(s.displaySeat)}</span>
+                  <div class="desk-class-seat">${escapePrintHtml(s.studentClass)}班 ${escapePrintHtml(s.seatNo)}號</div>
+                  <div class="desk-student-name">${escapePrintHtml(s.studentName)}</div>
+                  <div class="desk-days-pill">${isSat ? '週六上午' : '週' + escapePrintHtml(s.daysShort)}</div>
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <div class="a4-seating-page ${pageBreakCls}">
+                <div>
+                  <div class="seat-page-header">
+                    <div class="seat-page-school">新竹縣立東興國民中學 ${escapePrintHtml(schoolYear)} 九年級自習座位平面圖（學生視角）</div>
+                    <div class="seat-page-sub">
+                      <span>📍 自習教室：<strong>${escapePrintHtml(room.name)}</strong></span>
+                      <span>🕒 時段：${escapePrintHtml(room.sessionLabel)}（${escapePrintHtml(room.periodText || '')}）</span>
+                      <span>👥 排定人數：${room.assignedCount} / ${room.capacity} 人</span>
+                    </div>
+                  </div>
+                  <div class="podium-banner" style="margin:4px auto 8px auto;">【 講 桌 ／ 黑 板 方 向 】</div>
+                  <div class="seat-map-grid" style="grid-template-columns: repeat(${colsCount}, 1fr);">
+                    ${desksHtml}
+                  </div>
+                </div>
+                <div class="seat-page-footer">
+                  <span>※ 請同學依自習座位號入座，勿擅自更換座位（第 ${rIdx + 1} / ${rooms.length} 頁）</span>
+                  <span>教務處製表｜更新：${escapePrintHtml(generatedAt)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 4. ROSTER: 一頁一教室座位名冊表
+        return rooms.map((room, rIdx) => {
+          const isSat = room.sessionType === 'SATURDAY';
+          const pageBreakCls = rIdx < rooms.length - 1 ? 'page-break' : '';
+          const slots = room.slots || [];
+          const rowPad = slots.length > 30 ? '2.5px 5px' : '4px 6px';
+          const rowsHtml = slots.map(s => {
+            if (!s.isOccupied) {
+              return `
+                <tr style="color:#94a3b8;">
+                  <td style="padding:${rowPad};font-weight:700;">${escapePrintHtml(s.displaySeat)}</td>
+                  <td style="padding:${rowPad};">-</td>
+                  <td style="padding:${rowPad};">-</td>
+                  <td style="padding:${rowPad};">（空位保留）</td>
+                  <td style="padding:${rowPad};">-</td>
+                  <td style="padding:${rowPad};"></td>
+                </tr>
+              `;
+            }
+            return `
+              <tr>
+                <td style="padding:${rowPad};font-weight:800;color:${isSat ? '#3730a3' : '#0f766e'};">${escapePrintHtml(s.displaySeat)}</td>
+                <td style="padding:${rowPad};font-weight:700;">${escapePrintHtml(s.studentClass)}</td>
+                <td style="padding:${rowPad};">${escapePrintHtml(s.seatNo)}</td>
+                <td style="padding:${rowPad};font-weight:800;font-size:13px;">${escapePrintHtml(s.studentName)}</td>
+                <td style="padding:${rowPad};">${escapePrintHtml(s.daysLabel)}</td>
+                <td style="padding:${rowPad};"></td>
+              </tr>
+            `;
+          }).join('');
+
+          return `
+            <div class="a4-seating-page ${pageBreakCls}">
+              <div>
+                <div class="seat-page-header">
+                  <div class="seat-page-school">新竹縣立東興國民中學 ${escapePrintHtml(schoolYear)} 九年級自習教室座位公告名冊</div>
+                  <div class="seat-page-sub">
+                    <span>📍 自習教室：<strong>${escapePrintHtml(room.name)}</strong></span>
+                    <span>🕒 時段：${escapePrintHtml(room.sessionLabel)}（${escapePrintHtml(room.periodText || '')}）</span>
+                    <span>👥 排定人數：${room.assignedCount} / ${room.capacity} 人</span>
+                  </div>
+                </div>
+                <table class="seat-roster-table">
+                  <thead>
+                    <tr>
+                      <th style="width:15%;">自習座位號</th>
+                      <th style="width:13%;">原班級</th>
+                      <th style="width:13%;">原座號</th>
+                      <th style="width:21%;">學生姓名</th>
+                      <th style="width:20%;">參加自習日</th>
+                      <th style="width:18%;">備註 / 核對</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+              <div class="seat-page-footer">
+                <span>※ 教室門口／教務處公告專用（第 ${rIdx + 1} / ${rooms.length} 頁）</span>
+                <span>教務處製表｜更新：${escapePrintHtml(generatedAt)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // layoutMode === 'CLASS_ALL' or 'CLASS_PER_PAGE'
+      const students = ds.students || [];
+      if (students.length === 0) {
+        return '<div class="p-8 text-center text-slate-500">目前尚無有效學生報名與排座資料。</div>';
+      }
+
+      if (layoutMode === 'CLASS_PER_PAGE') {
+        const classMap = {};
+        students.forEach(st => {
+          if (!classMap[st.studentClass]) classMap[st.studentClass] = [];
+          classMap[st.studentClass].push(st);
+        });
+        const classKeys = Object.keys(classMap).sort((a, b) => a.localeCompare(b, 'zh-Hant-TW', { numeric: true }));
+
+        return classKeys.map((clsName, cIdx) => {
+          const list = classMap[clsName];
+          const pageBreakCls = cIdx < classKeys.length - 1 ? 'page-break' : '';
+          const rowsHtml = list.map(st => `
+            <tr>
+              <td style="font-weight:700;">${escapePrintHtml(st.studentClass)}</td>
+              <td>${escapePrintHtml(st.seatNo)}</td>
+              <td style="font-weight:800;font-size:13px;">${escapePrintHtml(st.studentName)}</td>
+              <td>${escapePrintHtml(st.weekdayRoom)}</td>
+              <td style="font-weight:800;color:#0f766e;">${escapePrintHtml(st.weekdaySeat)}</td>
+              <td>${escapePrintHtml(st.saturdayRoom)}</td>
+              <td style="font-weight:800;color:#3730a3;">${escapePrintHtml(st.saturdaySeat)}</td>
+              <td>${escapePrintHtml(st.allDaysLabel)}</td>
+            </tr>
+          `).join('');
+
+          return `
+            <div class="a4-seating-page ${pageBreakCls}">
+              <div>
+                <div class="seat-page-header">
+                  <div class="seat-page-school">新竹縣立東興國民中學 ${escapePrintHtml(schoolYear)} 九年級晚間自習班級座位通知單</div>
+                  <div class="seat-page-sub">
+                    <span>🏫 班級：<strong>${escapePrintHtml(clsName)} 班</strong>（共 ${list.length} 人參加）</span>
+                    <span>📅 平日：${escapePrintHtml(ds.wdPeriod || '')}</span>
+                    <span>📅 週六：${escapePrintHtml(ds.satPeriod || '')}</span>
+                  </div>
+                </div>
+                <table class="seat-roster-table">
+                  <thead>
+                    <tr>
+                      <th style="width:9%;">班級</th>
+                      <th style="width:8%;">座號</th>
+                      <th style="width:14%;">學生姓名</th>
+                      <th style="width:21%;">平日夜讀教室</th>
+                      <th style="width:10%;">平日座位</th>
+                      <th style="width:19%;">週六自習教室</th>
+                      <th style="width:10%;">週六座位</th>
+                      <th style="width:9%;">星期</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+              <div class="seat-page-footer">
+                <span>※ 請張貼於 ${escapePrintHtml(clsName)} 班級公布欄供同學查閱（第 ${cIdx + 1} / ${classKeys.length} 班）</span>
+                <span>教務處製表｜更新：${escapePrintHtml(generatedAt)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // CLASS_ALL: 連續各班總表（每 32 列自動分頁）
+      const perPage = 32;
+      const chunks = [];
+      for (let i = 0; i < students.length; i += perPage) {
+        chunks.push(students.slice(i, i + perPage));
+      }
+
+      return chunks.map((chunk, pIdx) => {
+        const pageBreakCls = pIdx < chunks.length - 1 ? 'page-break' : '';
+        const rowsHtml = chunk.map(st => `
+          <tr>
+            <td style="font-weight:700;">${escapePrintHtml(st.studentClass)}</td>
+            <td>${escapePrintHtml(st.seatNo)}</td>
+            <td style="font-weight:800;">${escapePrintHtml(st.studentName)}</td>
+            <td>${escapePrintHtml(st.weekdayRoom)}</td>
+            <td style="font-weight:800;color:#0f766e;">${escapePrintHtml(st.weekdaySeat)}</td>
+            <td>${escapePrintHtml(st.saturdayRoom)}</td>
+            <td style="font-weight:800;color:#3730a3;">${escapePrintHtml(st.saturdaySeat)}</td>
+            <td>${escapePrintHtml(st.allDaysLabel)}</td>
+          </tr>
+        `).join('');
+
+        return `
+          <div class="a4-seating-page ${pageBreakCls}">
+            <div>
+              <div class="seat-page-header">
+                <div class="seat-page-school">新竹縣立東興國民中學 ${escapePrintHtml(schoolYear)} 九年級自習各班級教室與座位公告總表</div>
+                <div class="seat-page-sub">
+                  <span>👥 全校有效人數：${students.length} 人</span>
+                  <span>📅 平日：${escapePrintHtml(ds.wdPeriod || '')}</span>
+                  <span>📅 週六：${escapePrintHtml(ds.satPeriod || '')}</span>
+                </div>
+              </div>
+              <table class="seat-roster-table">
+                <thead>
+                  <tr>
+                    <th style="width:9%;">班級</th>
+                    <th style="width:8%;">座號</th>
+                    <th style="width:14%;">學生姓名</th>
+                    <th style="width:21%;">平日夜讀教室</th>
+                    <th style="width:10%;">平日座位</th>
+                    <th style="width:19%;">週六自習教室</th>
+                    <th style="width:10%;">週六座位</th>
+                    <th style="width:9%;">星期</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+            <div class="seat-page-footer">
+              <span>※ 教務處公告欄專用（第 ${pIdx + 1} / ${chunks.length} 頁）</span>
+              <span>教務處製表｜更新：${escapePrintHtml(generatedAt)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSeatingPreviewOnScreen() {
+      const banner = document.getElementById('seatingSummaryBanner');
+      const container = document.getElementById('seatingOnScreenContainer');
+      if (!cachedSeatingData || !container) return;
+
+      const layoutMode = document.getElementById('seatPrintLayoutMode')?.value || 'MAP';
+      const scopeSel = document.getElementById('seatPrintScopeSelect');
+      if (scopeSel) {
+        scopeSel.disabled = (layoutMode === 'CLASS_ALL' || layoutMode === 'CLASS_PER_PAGE');
+        scopeSel.style.opacity = scopeSel.disabled ? '0.55' : '1';
+      }
+
+      const wdCount = (cachedSeatingData.weekdayRooms || []).length;
+      const satCount = (cachedSeatingData.saturdayRooms || []).length;
+      const stCount = (cachedSeatingData.students || []).length;
+
+      if (banner) {
+        banner.innerHTML = `
+          <div>
+            <span class="font-bold text-sky-900">📊 排座資料已就緒：</span>
+            平日夜讀 <strong>${wdCount}</strong> 間教室 ｜ 週六自習 <strong>${satCount}</strong> 間教室 ｜ 全校有效人數 <strong>${stCount}</strong> 人
+          </div>
+          <div class="text-xs text-slate-600">資料更新時間：${escapePrintHtml(cachedSeatingData.generatedAt || '')}</div>
+        `;
+      }
+
+      container.innerHTML = `
+        <style>${buildSeatingPrintCoreStyles()}</style>
+        <div class="bg-slate-200/80 p-3 sm:p-5 rounded-xl overflow-x-auto">
+          ${buildSeatingPagesHtml(cachedSeatingData, layoutMode)}
+        </div>
+      `;
+    }
+
+    function openSeatingPrintPreview() {
+      if (!cachedSeatingData) {
+        alert('請先點擊「🔄 重新載入最新排座資料」取得最新教室座位表。');
+        return;
+      }
+      const layoutMode = document.getElementById('seatPrintLayoutMode')?.value || 'MAP';
+      const pagesHtml = buildSeatingPagesHtml(cachedSeatingData, layoutMode);
+
+      const rooms = getSelectedSeatingRooms();
+      if (layoutMode === 'MAP' || layoutMode === 'MAP_COMPACT' || layoutMode === 'MAP_DETAIL' || layoutMode === 'MAP_STUDENT' || layoutMode === 'ROSTER') {
+        lastPreviewPlainText = rooms.map(r => {
+          const occupied = (r.slots || []).filter(s => s.isOccupied);
+          const lines = occupied.map(s => `${s.displaySeat}號｜${s.studentClass}${String(s.seatNo).padStart(2, '0')}${s.studentName}（${s.daysLabel}）`);
+          return `【${r.name}（${r.assignedCount}人）｜${r.sessionLabel}】\n` +
+            (lines.length > 0 ? lines.join('\n') : '（尚無排入學生）') + '\n（下方為講桌）';
+        }).join('\n\n==============================\n\n');
+      } else {
+        lastPreviewPlainText = `【${cachedSeatingData.schoolYear} 九年級自習各班座位總表】\n` +
+          (cachedSeatingData.students || []).map(st =>
+            `${st.studentClass}${String(st.seatNo).padStart(2, '0')}${st.studentName}｜平日：${st.weekdayRoom}(${st.weekdaySeat})｜週六：${st.saturdayRoom}(${st.saturdaySeat})`
+          ).join('\n');
+      }
+
+      const pageCount = (pagesHtml.match(/class="a4-seating-page/g) || []).length || 1;
+      const isLineBrowser = /Line/i.test(navigator.userAgent || '');
+      const lineHintHtml = isLineBrowser
+        ? `<div style="background:#fef3c7;color:#78350f;padding:8px 14px;font-size:12px;border-bottom:1px solid #f59e0b;line-height:1.45;">
+             💡 <strong>目前為 LINE 內建瀏覽器</strong>：可直接滑動核對或點「📋 複製文字」傳送；若需匯出 PDF，請點右上角「<strong>⋮</strong>」→「<strong>以預設瀏覽器開啟</strong>」再按列印。
+           </div>`
+        : '';
+
+      saveTeacherSessionState();
+      closeSlipPreviewModal();
+      document.body.classList.add('printing-slip-modal');
+      const modal = document.createElement('div');
+      modal.id = 'slipPreviewModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#cbd5e1;overflow-y:auto;display:flex;flex-direction:column;';
+      modal.innerHTML = `
+        <style>${buildSeatingPrintCoreStyles()}</style>
+        <div class="modal-no-print" style="position:sticky;top:0;z-index:20;background:#0f172a;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,0.25);">
+          <div>
+            <div style="font-weight:700;font-size:15px;">🪑 紙本公告座位表 A4 列印預覽（共 ${pageCount} 頁 A4 縱向）</div>
+            <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">🖨️ 列印設定請選「A4 縱向」並勾選「背景圖形」以保留完整排版</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" onclick="window.print()" style="background:#10b981;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">🖨️ 列印 / 另存 PDF</button>
+            <button type="button" onclick="copyPreviewPlainText()" style="background:#3b82f6;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">📋 複製文字</button>
+            <button type="button" onclick="closeSlipPreviewModal()" style="background:#475569;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">✕ 返回系統</button>
+          </div>
+        </div>
+        <div class="modal-no-print">${lineHintHtml}</div>
+        <div id="slipPreviewModalBody" style="padding:14px;">${pagesHtml}</div>
+      `;
+      document.body.appendChild(modal);
+
+      if (window.innerWidth >= 820) {
+        setTimeout(() => {
+          try {
+            window.focus();
+            window.print();
+          } catch (e) {}
+        }, 250);
+      }
+    }
+
   </script>
 </body>
 </html>
